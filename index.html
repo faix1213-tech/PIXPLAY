@@ -1,0 +1,935 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PIXPLAY | العب. تحدَّ نفسك. حطّم رقمك.</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    colors: {
+                        pixDark: '#090a0f',
+                        pixCard: '#13151f',
+                        pixCardHover: '#1c1f2e',
+                        pixAccent: '#6366f1',
+                        pixNeon: '#22c55e',
+                        pixGold: '#eab308',
+                        pixPurple: '#a855f7',
+                        pixPink: '#ec4899',
+                        pixCyan: '#06b6d4'
+                    },
+                    boxShadow: {
+                        'neon': '0 0 25px rgba(99, 102, 241, 0.3)',
+                        'gold': '0 0 25px rgba(234, 179, 8, 0.4)',
+                        'pink': '0 0 25px rgba(236, 72, 153, 0.4)',
+                        'cyan': '0 0 25px rgba(6, 182, 212, 0.4)',
+                        'secret': '0 0 35px rgba(239, 68, 68, 0.6)'
+                    }
+                }
+            }
+        }
+    </script>
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            font-family: 'Cairo', 'Tajawal', sans-serif;
+            background-color: #090a0f;
+            color: #f3f4f6;
+            overflow-x: hidden;
+            user-select: none;
+            touch-action: manipulation;
+        }
+
+        #bg-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 0;
+        }
+
+        .ambient-glow {
+            position: fixed;
+            width: 500px;
+            height: 500px;
+            border-radius: 50%;
+            filter: blur(120px);
+            z-index: 0;
+            pointer-events: none;
+            opacity: 0.15;
+            animation: ambientMove 15s ease-in-out infinite alternate;
+        }
+
+        @keyframes ambientMove {
+            0% { transform: translate(-100px, -100px) scale(1); }
+            50% { transform: translate(200px, 150px) scale(1.2); }
+            100% { transform: translate(-50px, 250px) scale(0.9); }
+        }
+
+        .glow-text {
+            text-shadow: 0 0 15px rgba(99, 102, 241, 0.6);
+        }
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-12px) rotate(3deg); }
+        }
+        .float-anim {
+            animation: floatSlow 5s ease-in-out infinite;
+        }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-6px); }
+            40%, 80% { transform: translateX(6px); }
+        }
+        .animate-shake {
+            animation: shake 0.4s ease-in-out;
+        }
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #090a0f;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #1c1f2e;
+            border-radius: 4px;
+        }
+        
+        header, main, footer, #settings-modal, #toast-container, .modal-overlay {
+            position: relative;
+            z-index: 10;
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
+
+    <canvas id="bg-canvas"></canvas>
+    <div class="ambient-glow bg-indigo-600 top-0 left-1/4"></div>
+    <div class="ambient-glow bg-purple-600 bottom-0 right-1/4" style="animation-delay: -5s;"></div>
+
+    <header class="sticky top-0 z-50 backdrop-blur-md bg-pixDark/80 border-b border-white/10">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
+            <div class="flex items-center gap-3 cursor-pointer" onclick="router.navigate('home')">
+                <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center shadow-neon">
+                    <i class="fa-solid fa-bolt text-2xl text-white"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-black tracking-wider bg-gradient-to-r from-indigo-400 via-purple-300 to-pink-400 bg-clip-text text-transparent">PIXPLAY</h1>
+                    <span class="text-xs text-indigo-400 tracking-widest font-semibold">ARCADE HUB</span>
+                </div>
+            </div>
+
+            <nav class="hidden lg:flex items-center gap-1 bg-white/5 p-1.5 rounded-2xl border border-white/10">
+                <button onclick="router.navigate('home')" id="nav-home" class="nav-btn px-3 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 text-white bg-indigo-600 shadow-neon">
+                    <i class="fa-solid fa-house"></i> الرئيسية
+                </button>
+                <button onclick="router.navigate('games')" id="nav-games" class="nav-btn px-3 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 text-gray-400 hover:text-white hover:bg-white/5">
+                    <i class="fa-solid fa-gamepad"></i> الألعاب
+                </button>
+                <button onclick="router.navigate('packs')" id="nav-packs" class="nav-btn px-3 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 text-gray-400 hover:text-white hover:bg-white/5">
+                    <i class="fa-solid fa-gift"></i> البكجات
+                </button>
+                <button onclick="router.navigate('inventory')" id="nav-inventory" class="nav-btn px-3 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 text-gray-400 hover:text-white hover:bg-white/5">
+                    <i class="fa-solid fa-backpack"></i> المقتنيات
+                </button>
+                <button onclick="router.navigate('collection')" id="nav-collection" class="nav-btn px-3 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 text-gray-400 hover:text-white hover:bg-white/5">
+                    <i class="fa-solid fa-book"></i> المجموعة
+                </button>
+                <button onclick="router.navigate('daily')" id="nav-daily" class="nav-btn px-3 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 text-gray-400 hover:text-white hover:bg-white/5">
+                    <i class="fa-solid fa-calendar-days"></i> اليومية
+                </button>
+            </nav>
+
+            <div class="flex items-center gap-4">
+                <div class="flex items-center gap-2 bg-gradient-to-r from-amber-500/20 to-yellow-500/10 border border-amber-500/30 px-4 py-2 rounded-2xl shadow-gold">
+                    <span class="text-xl">🪙</span>
+                    <span id="global-coins" class="font-black text-amber-300 text-lg">2,450</span>
+                </div>
+
+                <button onclick="openSettingsModal()" class="w-11 h-11 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 flex items-center justify-center text-gray-300 transition">
+                    <i class="fa-solid fa-gear text-lg"></i>
+                </button>
+
+                <button onclick="toggleMobileMenu()" class="lg:hidden w-11 h-11 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-gray-300">
+                    <i class="fa-solid fa-bars text-xl" id="mobile-menu-icon"></i>
+                </button>
+            </div>
+        </div>
+
+        <div id="mobile-menu" class="hidden lg:hidden border-t border-white/10 bg-pixCard px-4 py-6 space-y-3">
+            <button onclick="router.navigate('home'); toggleMobileMenu();" class="w-full text-right px-4 py-3 rounded-xl font-bold flex items-center gap-3 text-white bg-indigo-600">
+                <i class="fa-solid fa-house"></i> الرئيسية
+            </button>
+            <button onclick="router.navigate('games'); toggleMobileMenu();" class="w-full text-right px-4 py-3 rounded-xl font-bold flex items-center gap-3 text-gray-300 hover:bg-white/5">
+                <i class="fa-solid fa-gamepad"></i> الألعاب
+            </button>
+            <button onclick="router.navigate('packs'); toggleMobileMenu();" class="w-full text-right px-4 py-3 rounded-xl font-bold flex items-center gap-3 text-gray-300 hover:bg-white/5">
+                <i class="fa-solid fa-gift"></i> البكجات
+            </button>
+            <button onclick="router.navigate('inventory'); toggleMobileMenu();" class="w-full text-right px-4 py-3 rounded-xl font-bold flex items-center gap-3 text-gray-300 hover:bg-white/5">
+                <i class="fa-solid fa-backpack"></i> المقتنيات
+            </button>
+            <button onclick="router.navigate('collection'); toggleMobileMenu();" class="w-full text-right px-4 py-3 rounded-xl font-bold flex items-center gap-3 text-gray-300 hover:bg-white/5">
+                <i class="fa-solid fa-book"></i> المجموعة
+            </button>
+            <button onclick="router.navigate('daily'); toggleMobileMenu();" class="w-full text-right px-4 py-3 rounded-xl font-bold flex items-center gap-3 text-gray-300 hover:bg-white/5">
+                <i class="fa-solid fa-calendar-days"></i> اليومية
+            </button>
+        </div>
+    </header>
+
+    <main id="app-container" class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
+        <!-- Dynamic views rendered via JS -->
+    </main>
+
+    <footer class="border-t border-white/10 py-8 bg-pixDark/90 mt-auto">
+        <div class="max-w-7xl mx-auto px-4 text-center space-y-3">
+            <div class="flex items-center justify-center gap-2">
+                <div class="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold">
+                    <i class="fa-solid fa-bolt text-sm"></i>
+                </div>
+                <span class="font-bold text-lg tracking-wider">PIXPLAY</span>
+            </div>
+            <p class="text-gray-400 text-sm">العب. تحدَّ نفسك. حطّم رقمك.</p>
+            <p class="text-xs text-gray-600">© 2026 PIXPLAY Arcade Hub. جميع الحقوق محفوظة.</p>
+        </div>
+    </footer>
+
+    <!-- Settings Modal -->
+    <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-pixCard border border-white/10 rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-6 shadow-2xl relative">
+            <div class="flex items-center justify-between">
+                <h3 class="text-xl font-black flex items-center gap-2">
+                    <i class="fa-solid fa-gear text-indigo-400"></i> الإعدادات
+                </h3>
+                <button onclick="closeSettingsModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-gray-400">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+            </div>
+            <div class="space-y-4">
+                <div class="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5">
+                    <span class="font-bold flex items-center gap-2"><i class="fa-solid fa-volume-high text-indigo-400"></i> الصوت</span>
+                    <input type="checkbox" id="setting-sound" checked onchange="saveSettings()" class="w-6 h-6 accent-indigo-600 cursor-pointer rounded">
+                </div>
+                <div class="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5">
+                    <span class="font-bold flex items-center gap-2"><i class="fa-solid fa-wand-magic-sparkles text-purple-400"></i> المؤثرات البصرية</span>
+                    <input type="checkbox" id="setting-fx" checked onchange="saveSettings()" class="w-6 h-6 accent-indigo-600 cursor-pointer rounded">
+                </div>
+                <div class="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5">
+                    <span class="font-bold flex items-center gap-2"><i class="fa-solid fa-mobile-screen text-pink-400"></i> الاهتزاز</span>
+                    <input type="checkbox" id="setting-vibration" checked onchange="saveSettings()" class="w-6 h-6 accent-indigo-600 cursor-pointer rounded">
+                </div>
+            </div>
+            <button onclick="closeSettingsModal()" class="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-violet-600 font-bold rounded-2xl shadow-neon hover:opacity-95 transition">
+                حفظ وإغلاق
+            </button>
+        </div>
+    </div>
+
+    <div id="toast-container" class="fixed bottom-6 left-6 z-50 flex flex-col gap-3 pointer-events-none"></div>
+
+    <script>
+        window.router = {
+            currentView: 'home',
+            activeGameId: null,
+            navigate(view, param = null) {
+                this.currentView = view;
+                this.activeGameId = param;
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                this.render();
+                this.updateNavUI();
+            },
+            updateNavUI() {
+                document.querySelectorAll('.nav-btn').forEach(btn => {
+                    btn.className = "nav-btn px-3 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 text-gray-400 hover:text-white hover:bg-white/5";
+                });
+                const activeBtn = document.getElementById(`nav-${this.currentView}`);
+                if (activeBtn) {
+                    activeBtn.className = "nav-btn px-3 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 text-white bg-indigo-600 shadow-neon";
+                }
+            },
+            render() {
+                const container = document.getElementById('app-container');
+                if (!container) return;
+                if (this.currentView === 'home') container.innerHTML = renderHome();
+                else if (this.currentView === 'games') container.innerHTML = renderGamesPage();
+                else if (this.currentView === 'packs') {
+                    checkPackTimer();
+                    container.innerHTML = renderPacksPage();
+                    startPackCountdownTimer();
+                }
+                else if (this.currentView === 'inventory') container.innerHTML = renderInventoryPage();
+                else if (this.currentView === 'collection') container.innerHTML = renderCollectionPage();
+                else if (this.currentView === 'daily') container.innerHTML = renderDailyPage();
+                else if (this.currentView === 'gameplay') container.innerHTML = renderGameplayScreen(this.activeGameId);
+            }
+        };
+
+        const canvas = document.getElementById('bg-canvas');
+        const ctx = canvas.getContext('2d');
+        let particles = [];
+
+        function resizeCanvas() {
+            canvas.width = window.innerWidth;
+            canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        class Particle {
+            constructor() {
+                this.x = Math.random() * canvas.width;
+                this.y = Math.random() * canvas.height;
+                this.size = Math.random() * 2.5 + 1;
+                this.speedX = (Math.random() - 0.5) * 0.6;
+                this.speedY = (Math.random() - 0.5) * 0.6;
+                this.color = Math.random() > 0.5 ? 'rgba(99, 102, 241, ' : 'rgba(168, 85, 247, ';
+                this.opacity = Math.random() * 0.5 + 0.2;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                if (this.x < 0) this.x = canvas.width;
+                if (this.x > canvas.width) this.x = 0;
+                if (this.y < 0) this.y = canvas.height;
+                if (this.y > canvas.height) this.y = 0;
+            }
+            draw() {
+                ctx.fillStyle = this.color + this.opacity + ')';
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fill();
+            }
+        }
+
+        function initParticles() {
+            particles = [];
+            const count = Math.floor((window.innerWidth * window.innerHeight) / 15000);
+            for (let i = 0; i < count; i++) {
+                particles.push(new Particle());
+            }
+        }
+        initParticles();
+
+        function animateBg() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            particles.forEach(p => {
+                p.update();
+                p.draw();
+            });
+            requestAnimationFrame(animateBg);
+        }
+        animateBg();
+
+        const ALL_ITEMS = [
+            { id: 'm_coin_100', name: '🪙 100 عملة إضافية', rarity: 'common', type: 'resource', icon: '🪙', desc: 'مكافأة عملات سريعة.' },
+            { id: 'm_trail_blue', name: '🔵 Blue Trail', rarity: 'common', type: 'trail', icon: '💫', desc: 'أثر حركة أزرق كلاسيكي.' },
+            { id: 'm_badge_novice', name: '🟢 وسام المبتدئ', rarity: 'rare', type: 'badge', icon: '🟢', desc: 'وسام يثبت أنك بدأت رحلتك.' },
+            { id: 'm_shield_glow', name: '🔵 درع النيون العادي', rarity: 'rare', type: 'avatar', icon: '🛡️', desc: 'إطار ملف شخصي بتصميم ناعم.' },
+            { id: 'a_coin_500', name: '🪙 500 عملة ذهبية', rarity: 'rare', type: 'resource', icon: '🪙', desc: 'دفعة عملات قوية.' },
+            { id: 'a_trail_purple', name: '🟣 Purple Admin Glow', rarity: 'epic', type: 'trail', icon: '🟣', desc: 'أثر ملكي أرجواني فاخر.' },
+            { id: 'a_skin_cyber', name: '🟣 Cyber Runner Skin', rarity: 'epic', type: 'skin', icon: '🤖', desc: 'مظهر مستقبلي رائع.' },
+            { id: 'a_legend_aura', name: '🟡 Aura of Power', rarity: 'legendary', type: 'aura', icon: '✨', desc: 'هالة طاقة متوسطة النادرة.' },
+            { id: 's_coin_2500', name: '🪙 2,500 عملة أسطورية', rarity: 'epic', type: 'resource', icon: '🪙', desc: 'ثروة ضخمة.' },
+            { id: 's_galaxy_trail', name: '🌌 GALAXY TRAIL', rarity: 'legendary', type: 'trail', icon: '🌌', desc: 'أثر المجرة الخلاب الحصري.' },
+            { id: 's_secret_core', name: '🔴 SECRET CORE', rarity: 'secret', type: 'core', icon: '💥', desc: 'العنصر السري الأندر على الإطلاق!' },
+            { id: 's_god_avatar', name: '🔴 Deity Avatar Frame', rarity: 'secret', type: 'avatar', icon: '👑', desc: 'إطار إلهي لا يمتلكه إلا أسطورة.' }
+        ];
+
+        const DEFAULT_STATE = {
+            coins: 3500,
+            xp: 1250,
+            level: 12,
+            streak: 7,
+            availablePacks: 2,
+            lastPackResetTime: Date.now(),
+            settings: { sound: true, fx: true, vibration: true },
+            inventory: [
+                { id: 'm_trail_blue', count: 1, isNew: false, equipped: false }
+            ],
+            openedPacksCount: 0,
+            highScores: {
+                "احفظ المكان (Memory Grid)": 42,
+                "اضغط أو تخسر (TIX)": 320,
+                "اضغط بالوقت المناسب": 180,
+                "WHERE?": 29
+            },
+            stats: {
+                gamesPlayed: 128,
+                bestScore: 4850,
+                maxCombo: 37,
+                perfects: 82,
+                totalCoinsEarned: 15420
+            },
+            games: [
+                { id: 'MEMORY_GRID', name: 'احفظ المكان (Memory Grid)', desc: 'احفظ المربعات المضاءة وتذكرها بدقة متناهية!', icon: '🧠', color: 'from-blue-600 to-cyan-500', tag: 'ألعاب الذاكرة', playsCount: 142 },
+                { id: 'TIMING_CHALLENGE', name: 'اضغط بالوقت المناسب', desc: 'اختبر سرعة رد فعلك وتوقيتك الدقيق مع أصوات تفاعلية!', icon: '🚦', color: 'from-emerald-500 to-teal-600', tag: 'توقيت دقيق', playsCount: 215 },
+                { id: 'TIX', name: 'اضغط أو تخسر (TIX)', desc: 'لعبة السرعة والتركيز الخارقة: اتبع التعليمات بدقة واضغط في الوقت المناسب قبل نفاد الوقت!', icon: '⚡', color: 'from-amber-500 to-orange-600', tag: 'أسرع', playsCount: 194 },
+                { id: 'WHERE?', name: 'WHERE?', desc: 'راقب جيدًا... أين اختفى؟', icon: '👀', color: 'from-purple-600 to-indigo-600', tag: 'ألعاب الذاكرة', playsCount: 51 }
+            ]
+        };
+
+        let appState = JSON.parse(localStorage.getItem('pixplay_state')) || DEFAULT_STATE;
+        if (appState.availablePacks === undefined) {
+            appState.availablePacks = 2;
+            appState.lastPackResetTime = Date.now();
+        }
+
+        function saveAppState() {
+            localStorage.setItem('pixplay_state', JSON.stringify(appState));
+            updateHeaderCoins();
+        }
+
+        function updateHeaderCoins() {
+            const coinEl = document.getElementById('global-coins');
+            if (coinEl) coinEl.textContent = appState.coins.toLocaleString();
+        }
+
+        function triggerVibration() {
+            if (appState.settings.vibration && navigator.vibrate) {
+                navigator.vibrate(40);
+            }
+        }
+
+        function showToast(message, type = 'success') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const bgCol = type === 'success' ? 'bg-emerald-600/90 border-emerald-400' : type === 'gold' ? 'bg-amber-600/90 border-amber-400' : type === 'secret' ? 'bg-rose-600/90 border-rose-400' : 'bg-indigo-600/90 border-indigo-400';
+            toast.className = `pointer-events-auto ${bgCol} text-white px-5 py-3 rounded-2xl shadow-2xl border backdrop-blur-md font-bold flex items-center gap-3 transform translate-y-4 opacity-0 transition-all duration-300`;
+            toast.innerHTML = `<i class="fa-solid ${type === 'gold' ? 'fa-coins text-amber-200' : type === 'secret' ? 'fa-fire text-rose-200' : 'fa-circle-check'} text-xl"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => { toast.classList.remove('translate-y-4', 'opacity-0'); }, 10);
+            setTimeout(() => {
+                toast.classList.add('translate-y-4', 'opacity-0');
+                setTimeout(() => toast.remove(), 300);
+            }, 3000);
+        }
+
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobile-menu');
+            const icon = document.getElementById('mobile-menu-icon');
+            if (!menu || !icon) return;
+            menu.classList.toggle('hidden');
+            icon.classList.toggle('fa-bars');
+            icon.classList.toggle('fa-xmark');
+        }
+
+        function openSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            if (!modal) return;
+            document.getElementById('setting-sound').checked = appState.settings.sound;
+            document.getElementById('setting-fx').checked = appState.settings.fx;
+            document.getElementById('setting-vibration').checked = appState.settings.vibration;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        function closeSettingsModal() {
+            const modal = document.getElementById('settings-modal');
+            if (!modal) return;
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function saveSettings() {
+            appState.settings.sound = document.getElementById('setting-sound').checked;
+            appState.settings.fx = document.getElementById('setting-fx').checked;
+            appState.settings.vibration = document.getElementById('setting-vibration').checked;
+            saveAppState();
+            showToast('تم حفظ الإعدادات بنجاح');
+        }
+
+        function checkPackTimer() {
+            const now = Date.now();
+            const twentyFourHours = 24 * 60 * 60 * 1000;
+            const elapsed = now - appState.lastPackResetTime;
+
+            if (elapsed >= twentyFourHours) {
+                appState.availablePacks = 2;
+                appState.lastPackResetTime = now;
+                saveAppState();
+            }
+        }
+
+        let countdownInterval = null;
+        function startPackCountdownTimer() {
+            if (countdownInterval) clearInterval(countdownInterval);
+
+            const timerEl = document.getElementById('pack-countdown-timer');
+            if (!timerEl) return;
+
+            function updateTimer() {
+                const now = Date.now();
+                const twentyFourHours = 24 * 60 * 60 * 1000;
+                const nextResetTime = appState.lastPackResetTime + twentyFourHours;
+                const timeLeft = nextResetTime - now;
+
+                if (timeLeft <= 0) {
+                    appState.availablePacks = 2;
+                    appState.lastPackResetTime = now;
+                    saveAppState();
+                    if (window.router.currentView === 'packs') {
+                        window.router.render();
+                    }
+                    return;
+                }
+
+                const hours = Math.floor((timeLeft % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
+
+                const formatted = `${String(hours).padStart(2, '0')}:${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+                const el = document.getElementById('pack-countdown-timer');
+                if (el) el.textContent = formatted;
+            }
+
+            updateTimer();
+            countdownInterval = setInterval(updateTimer, 1000);
+        }
+
+        function renderHome() {
+            return `
+                <div class="space-y-16 py-6">
+                    <div class="relative text-center py-16 px-4 rounded-3xl bg-gradient-to-b from-indigo-950/40 via-pixCard/80 to-pixDark/90 border border-white/10 shadow-neon overflow-hidden backdrop-blur-md">
+                        <div class="absolute top-6 left-12 text-3xl float-anim text-indigo-400 opacity-60">🧠</div>
+                        <div class="absolute top-12 right-16 text-3xl float-anim text-amber-400 opacity-60" style="animation-delay: 1s;">⚡</div>
+                        <div class="absolute bottom-8 left-24 text-3xl float-anim text-emerald-400 opacity-60" style="animation-delay: 2s;">🎯</div>
+                        <div class="absolute bottom-12 right-28 text-3xl float-anim text-pink-400 opacity-60" style="animation-delay: 1.5s;">💥</div>
+
+                        <div class="relative z-10 max-w-3xl mx-auto space-y-6">
+                            <div class="inline-flex items-center gap-2 bg-indigo-500/10 border border-indigo-500/30 px-4 py-1.5 rounded-full text-indigo-300 font-bold text-sm">
+                                <i class="fa-solid fa-gamepad text-indigo-400"></i> منصة الألعاب التفاعلية المتكاملة
+                            </div>
+                            <h2 class="text-4xl sm:text-6xl font-black tracking-tight bg-gradient-to-r from-white via-indigo-200 to-indigo-400 bg-clip-text text-transparent">
+                                ⚡ PIXPLAY
+                            </h2>
+                            <p class="text-xl sm:text-2xl font-bold text-indigo-200 glow-text">
+                                "العب. تحدَّ نفسك. حطّم رقمك."
+                            </p>
+                            <p class="text-gray-400 max-w-xl mx-auto text-sm sm:text-base">
+                                استمتع بألعاب السرعة الخارقة، افتح بكجاتك اليومية المجانية، واجمع المقتنيات النادرة!
+                            </p>
+                            <div class="flex flex-wrap items-center justify-center gap-4 pt-4">
+                                <button onclick="window.router.navigate('packs')" class="px-8 py-4 bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 font-black text-lg rounded-2xl shadow-gold flex items-center gap-3 transition transform hover:-translate-y-1 text-pixDark">
+                                    <i class="fa-solid fa-gift"></i> افتح البكجات المجانية 🎁
+                                </button>
+                                <button onclick="window.router.navigate('games')" class="px-8 py-4 bg-white/5 hover:bg-white/10 border border-white/10 font-bold text-lg rounded-2xl flex items-center gap-3 transition text-white">
+                                    <i class="fa-solid fa-gamepad text-indigo-400"></i> ألعاب المنصة
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="text-2xl font-black flex items-center gap-2"><i class="fa-solid fa-gamepad text-indigo-400"></i> ألعاب PIXPLAY</h3>
+                                <p class="text-sm text-gray-400">استمتع بالتحدي وحطّم أرقامك القياسية!</p>
+                            </div>
+                            <button onclick="window.router.navigate('games')" class="text-sm font-bold text-indigo-400 hover:underline flex items-center gap-1">
+                                عرض الكل <i class="fa-solid fa-arrow-left"></i>
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                            ${appState.games.map(game => `
+                                <div class="bg-pixCard/90 backdrop-blur-md border border-white/10 hover:border-indigo-500/50 rounded-3xl p-6 transition-all duration-300 hover:-translate-y-2 group shadow-xl flex flex-col justify-between">
+                                    <div class="space-y-4">
+                                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr ${game.color} flex items-center justify-center text-3xl shadow-lg group-hover:scale-110 transition duration-300">
+                                            ${game.icon}
+                                        </div>
+                                        <div>
+                                            <span class="text-xs font-bold text-indigo-400 uppercase tracking-wider">${game.tag}</span>
+                                            <h4 class="text-xl font-black mt-1 text-white">${game.name}</h4>
+                                            <p class="text-sm text-gray-400 mt-2 line-clamp-2">${game.desc}</p>
+                                        </div>
+                                    </div>
+                                    <div class="pt-6 mt-4 border-t border-white/5 flex items-center justify-between">
+                                        <div class="text-xs">
+                                            <span class="text-gray-500 block">أفضل نتيجة</span>
+                                            <span class="font-bold text-amber-400 text-sm">${appState.highScores[game.name] !== undefined ? appState.highScores[game.name] : '0'}</span>
+                                        </div>
+                                        <button onclick="startGame('${game.name}')" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-neon transition flex items-center gap-2">
+                                            العب الآن <i class="fa-solid fa-play text-xs"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderGamesPage() {
+            return `
+                <div class="space-y-8 py-6">
+                    <div>
+                        <h2 class="text-3xl font-black flex items-center gap-3"><i class="fa-solid fa-gamepad text-indigo-400"></i> جميع الألعاب</h2>
+                        <p class="text-gray-400 text-sm mt-1">تصفح مكتبة الألعاب الكاملة وتحدى أصدقاءك.</p>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                        ${appState.games.map(game => `
+                            <div class="bg-pixCard/90 backdrop-blur-md border border-white/10 hover:border-indigo-500/50 rounded-3xl p-6 transition-all duration-300 hover:-translate-y-2 group shadow-xl flex flex-col justify-between">
+                                <div class="space-y-4">
+                                    <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr ${game.color} flex items-center justify-center text-3xl shadow-lg group-hover:scale-110 transition duration-300">
+                                        ${game.icon}
+                                    </div>
+                                    <div>
+                                        <span class="text-xs font-bold text-indigo-400 uppercase tracking-wider">${game.tag}</span>
+                                        <h4 class="text-xl font-black mt-1 text-white">${game.name}</h4>
+                                        <p class="text-sm text-gray-400 mt-2 line-clamp-2">${game.desc}</p>
+                                    </div>
+                                </div>
+                                <div class="pt-6 mt-4 border-t border-white/5 flex items-center justify-between">
+                                    <div class="text-xs">
+                                        <span class="text-gray-500 block">مرات اللعب</span>
+                                        <span class="font-bold text-gray-300 text-sm">${game.playsCount} مرة</span>
+                                    </div>
+                                    <button onclick="startGame('${game.name}')" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-neon transition flex items-center gap-2">
+                                        العب الآن <i class="fa-solid fa-play text-xs"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderPacksPage() {
+            checkPackTimer();
+            return `
+                <div class="space-y-10 py-6 max-w-4xl mx-auto text-center">
+                    <div class="space-y-3">
+                        <div class="inline-flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 px-5 py-2 rounded-full text-amber-300 font-bold text-base shadow-gold">
+                            🎁 2 PACKS / 24H 🔥
+                        </div>
+                        <h2 class="text-4xl font-black">البكجات اليومية المجانية</h2>
+                        <p class="text-gray-400 text-sm max-w-lg mx-auto">لديك بكجان متاحان للفتح كل 24 ساعة. افتحهما متى شئت خلال اليوم!</p>
+                    </div>
+
+                    <div class="bg-pixCard/90 border border-white/10 rounded-3xl p-8 backdrop-blur-md shadow-2xl space-y-8">
+                        <div class="flex items-center justify-center gap-4">
+                            <div class="bg-white/5 border border-white/10 px-6 py-3 rounded-2xl">
+                                <span class="text-gray-400 text-xs block">البكجات المتاحة حالياً</span>
+                                <span class="text-3xl font-black text-amber-400">${appState.availablePacks} / 2</span>
+                            </div>
+                            <div class="bg-white/5 border border-white/10 px-6 py-3 rounded-2xl">
+                                <span class="text-gray-400 text-xs block">التجديد القادم خلال</span>
+                                <span id="pack-countdown-timer" class="text-xl font-bold text-indigo-300 tracking-wider">--:--:--</span>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-col sm:flex-row items-center justify-center gap-6 pt-4">
+                            <button onclick="openDailyPack()" class="w-full sm:w-80 py-6 bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-pixDark font-black text-xl rounded-2xl shadow-gold transition transform hover:-translate-y-1 flex items-center justify-center gap-3">
+                                <i class="fa-solid fa-gift text-2xl"></i> افتح بكج مجاني (${appState.availablePacks} متاح)
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openDailyPack() {
+            checkPackTimer();
+            if (appState.availablePacks <= 0) {
+                showToast('لا توجد بكجات متاحة حالياً! انتظر حتى يتجدد المؤقت.', 'error');
+                return;
+            }
+
+            appState.availablePacks--;
+            appState.openedPacksCount++;
+            saveAppState();
+
+            let overlay = document.getElementById('pack-animation-modal');
+            if (!overlay) {
+                overlay = document.createElement('div');
+                overlay.id = 'pack-animation-modal';
+                overlay.className = 'fixed inset-0 z-50 flex items-center justify-center bg-black/90 backdrop-blur-md p-4';
+                document.body.appendChild(overlay);
+            }
+            overlay.classList.remove('hidden');
+            overlay.classList.add('flex');
+
+            overlay.innerHTML = `
+                <div class="bg-pixCard border border-white/20 rounded-3xl p-8 max-w-lg w-full text-center space-y-6 shadow-2xl relative overflow-hidden">
+                    <div id="pack-anim-box" class="w-36 h-36 mx-auto rounded-3xl bg-amber-500/20 border border-amber-400/50 flex items-center justify-center text-7xl shadow-gold animate-shake">
+                        🎁
+                    </div>
+                    <div class="space-y-2">
+                        <h3 id="pack-anim-title" class="text-2xl font-black text-white">جاري فتح البكج المجاني...</h3>
+                        <p id="pack-anim-desc" class="text-gray-400 text-sm">3... 2... 1... 💥 BOOM!</p>
+                    </div>
+                    <div id="pack-result-container" class="hidden space-y-4 pt-4 border-t border-white/10"></div>
+                </div>
+            `;
+
+            triggerVibration();
+
+            setTimeout(() => {
+                const box = document.getElementById('pack-anim-box');
+                if (box) box.classList.remove('animate-shake');
+                
+                const reward = rollPackReward();
+                addRewardToInventory(reward);
+
+                const title = document.getElementById('pack-anim-title');
+                const desc = document.getElementById('pack-anim-desc');
+                const resContainer = document.getElementById('pack-result-container');
+
+                if (title) title.textContent = '🎉 حصلت على جائزة مميزة!';
+                if (desc) desc.textContent = 'تمت إضافة العنصر إلى حقيبتك تلقائياً.';
+                if (resContainer) {
+                    resContainer.classList.remove('hidden');
+                    let rarityColor = reward.rarity === 'secret' ? 'text-rose-400 border-rose-500/50 bg-rose-950/40 shadow-secret' : reward.rarity === 'legendary' ? 'text-amber-400 border-amber-500/50 bg-amber-950/40 shadow-gold' : 'text-purple-400 border-purple-500/50 bg-purple-950/40';
+                    resContainer.innerHTML = `
+                        <div class="p-6 rounded-2xl border ${rarityColor} space-y-3 transform scale-95 animate-pop">
+                            <div class="text-5xl">${reward.icon}</div>
+                            <div>
+                                <span class="text-xs font-black uppercase tracking-wider">${reward.rarity}</span>
+                                <h4 class="text-xl font-black text-white mt-1">${reward.name}</h4>
+                                <p class="text-xs text-gray-300 mt-1">${reward.desc}</p>
+                            </div>
+                            <button onclick="closePackModal()" class="w-full py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-neon transition">
+                                ✅ رائع!
+                            </button>
+                        </div>
+                    `;
+                }
+            }, 2500);
+        }
+
+        function rollPackReward() {
+            let rand = Math.random() * 100;
+            let availableItems = [];
+
+            if (rand < 50) availableItems = ALL_ITEMS.filter(i => i.rarity === 'common');
+            else if (rand < 80) availableItems = ALL_ITEMS.filter(i => i.rarity === 'rare');
+            else if (rand < 95) availableItems = ALL_ITEMS.filter(i => i.rarity === 'epic');
+            else if (rand < 99) availableItems = ALL_ITEMS.filter(i => i.rarity === 'legendary');
+            else availableItems = ALL_ITEMS.filter(i => i.rarity === 'secret');
+
+            if (availableItems.length === 0) availableItems = ALL_ITEMS.filter(i => i.rarity === 'common');
+            return availableItems[Math.floor(Math.random() * availableItems.length)];
+        }
+
+        function addRewardToInventory(item) {
+            let existing = appState.inventory.find(i => i.id === item.id);
+            if (existing) {
+                existing.count++;
+                existing.isNew = true;
+            } else {
+                appState.inventory.push({ id: item.id, count: 1, isNew: true, equipped: false });
+            }
+            saveAppState();
+        }
+
+        function closePackModal() {
+            const overlay = document.getElementById('pack-animation-modal');
+            if (overlay) {
+                overlay.classList.add('hidden');
+                overlay.classList.remove('flex');
+            }
+            if (window.router.currentView === 'packs') {
+                window.router.render();
+            }
+        }
+
+        function renderInventoryPage() {
+            return `
+                <div class="space-y-8 py-6 max-w-5xl mx-auto">
+                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <h2 class="text-3xl font-black flex items-center gap-3"><i class="fa-solid fa-backpack text-indigo-400"></i> حقيبة المقتنيات</h2>
+                            <p class="text-gray-400 text-sm mt-1">استعرض عناصرك وتجميليتك المكتسبة من البكجات اليومية.</p>
+                        </div>
+                    </div>
+
+                    ${appState.inventory.length === 0 ? `
+                        <div class="bg-pixCard border border-white/10 rounded-3xl p-12 text-center space-y-4">
+                            <div class="text-5xl">🎒</div>
+                            <h3 class="text-xl font-bold">الحقيبة فارغة تماماً!</h3>
+                            <p class="text-gray-400 text-sm">توجه إلى قسم البكجات وافتح أول بكج مجاني لك الآن.</p>
+                            <button onclick="window.router.navigate('packs')" class="px-6 py-3 bg-amber-500 text-pixDark font-bold rounded-xl shadow-gold">فتح البكجات 🎁</button>
+                        </div>
+                    ` : `
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                            ${appState.inventory.map(invItem => {
+                                const itemInfo = ALL_ITEMS.find(i => i.id === invItem.id) || { name: 'عنصر غير معروف', rarity: 'common', icon: '📦', desc: '' };
+                                const isSecret = itemInfo.rarity === 'secret';
+                                const isLegendary = itemInfo.rarity === 'legendary';
+                                const borderCol = isSecret ? 'border-rose-500/60 bg-rose-950/20 shadow-secret' : isLegendary ? 'border-amber-500/60 bg-amber-950/20 shadow-gold' : 'border-white/10 bg-pixCard/90';
+                                
+                                return `
+                                    <div class="border ${borderCol} rounded-3xl p-6 backdrop-blur-md flex flex-col justify-between space-y-4 relative overflow-hidden">
+                                        ${invItem.isNew ? '<span class="absolute top-4 left-4 bg-rose-600 text-white font-black text-xs px-2.5 py-1 rounded-full animate-bounce">🆕 NEW</span>' : ''}
+                                        <div class="space-y-3">
+                                            <div class="w-16 h-16 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-3xl">
+                                                ${itemInfo.icon}
+                                            </div>
+                                            <div>
+                                                <div class="flex items-center justify-between">
+                                                    <span class="text-xs font-bold uppercase text-indigo-400">${itemInfo.rarity}</span>
+                                                    ${invItem.count > 1 ? `<span class="bg-indigo-600 text-white font-black text-xs px-2 py-0.5 rounded-lg">×${invItem.count}</span>` : ''}
+                                                </div>
+                                                <h4 class="text-xl font-black text-white mt-1">${itemInfo.name}</h4>
+                                                <p class="text-xs text-gray-400 mt-1">${itemInfo.desc}</p>
+                                            </div>
+                                        </div>
+                                        <div class="pt-4 border-t border-white/5 flex gap-2">
+                                            <button onclick="equipItem('${invItem.id}')" class="flex-1 py-2.5 ${invItem.equipped ? 'bg-emerald-600 text-white' : 'bg-white/5 hover:bg-white/10 text-gray-300'} font-bold rounded-xl text-xs transition border border-white/10">
+                                                ${invItem.equipped ? '✓ مُجهز' : 'تجهيز'}
+                                            </button>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    `}
+                </div>
+            `;
+        }
+
+        function equipItem(id) {
+            appState.inventory.forEach(i => {
+                if (i.id === id) {
+                    i.equipped = !i.equipped;
+                    i.isNew = false;
+                }
+            });
+            saveAppState();
+            showToast('تم تحديث التجهيز بنجاح');
+            window.router.render();
+        }
+
+        function renderCollectionPage() {
+            return `
+                <div class="space-y-8 py-6 max-w-6xl mx-auto">
+                    <div>
+                        <h2 class="text-3xl font-black flex items-center gap-3"><i class="fa-solid fa-book text-indigo-400"></i> مجموعة العناصر (Collection)</h2>
+                        <p class="text-gray-400 text-sm mt-1">اكتشف جميع عناصر اللعبة واجمع المجموعة الكاملة.</p>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                        ${ALL_ITEMS.map(item => {
+                            const owned = appState.inventory.some(i => i.id === item.id);
+                            if (!owned) {
+                                return `
+                                    <div class="bg-pixCard/50 border border-white/5 rounded-3xl p-6 text-center space-y-4 opacity-70">
+                                        <div class="w-16 h-16 mx-auto rounded-2xl bg-white/5 border border-white/5 flex items-center justify-center text-3xl text-gray-600">
+                                            🔒
+                                        </div>
+                                        <div>
+                                            <span class="text-xs font-bold text-gray-500 uppercase">??? SECRET ITEM</span>
+                                            <h4 class="text-lg font-bold text-gray-400 mt-1">???</h4>
+                                            <p class="text-xs text-gray-500 mt-2">🔒 لم يتم اكتشافه</p>
+                                        </div>
+                                    </div>
+                                `;
+                            } else {
+                                return `
+                                    <div class="bg-pixCard border border-white/15 rounded-3xl p-6 text-center space-y-4 shadow-xl">
+                                        <div class="w-16 h-16 mx-auto rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-3xl">
+                                            ${item.icon}
+                                        </div>
+                                        <div>
+                                            <span class="text-xs font-bold text-indigo-400 uppercase">${item.rarity}</span>
+                                            <h4 class="text-lg font-black text-white mt-1">${item.name}</h4>
+                                            <p class="text-xs text-gray-400 mt-2">${item.desc}</p>
+                                        </div>
+                                    </div>
+                                `;
+                            }
+                        }).join('')}
+                    </div>
+                </div>
+            `;
+        }
+
+        function renderDailyPage() {
+            const lastClaim = parseInt(localStorage.getItem('pixplay_last_claim') || '0');
+            const now = Date.now();
+            const cooldownTime = 24 * 60 * 60 * 1000;
+            const timeDiff = now - lastClaim;
+            const canClaim = timeDiff >= cooldownTime;
+
+            return `
+                <div class="space-y-8 py-6 max-w-4xl mx-auto">
+                    <div class="text-center space-y-3">
+                        <div class="inline-flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 px-4 py-1.5 rounded-full text-amber-300 font-bold text-sm">
+                            <i class="fa-solid fa-gift"></i> المكافأة اليومية
+                        </div>
+                        <h2 class="text-3xl font-black">سلسلة الدخول اليومي</h2>
+                    </div>
+                    <div class="bg-pixCard/90 border border-white/10 rounded-3xl p-8 text-center space-y-6">
+                        <h3 class="text-2xl font-black">🔥 سلسلة الدخول: ${appState.streak} أيام متتالية</h3>
+                        <p class="text-gray-400 text-sm">احصل على 350 عملة يومياً!</p>
+                        
+                        <div id="daily-btn-container">
+                            ${canClaim ? `
+                                <button onclick="claimDailyReward()" class="px-8 py-4 bg-gradient-to-r from-amber-500 to-yellow-600 hover:opacity-95 text-pixDark font-black text-lg rounded-2xl shadow-gold transition transform hover:-translate-y-1">
+                                    استلام مكافأة اليوم (350 عملة) 🪙
+                                </button>
+                            ` : `
+                                <div class="space-y-3">
+                                    <button disabled class="px-8 py-4 bg-gray-700/50 text-gray-400 font-black text-lg rounded-2xl cursor-not-allowed opacity-70 border border-white/5">
+                                        تم الاستلام بنجاح ⏳
+                                    </button>
+                                    <p class="text-amber-400 font-bold text-sm">المكافأة متاحة غداً</p>
+                                </div>
+                            `}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function claimDailyReward() {
+            localStorage.setItem('pixplay_last_claim', Date.now().toString());
+            appState.coins += 350;
+            appState.streak++;
+            saveAppState();
+            showToast('تم استلام مكافأة 350 عملة بنجاح!', 'gold');
+            window.router.render();
+        }
+
+        function startGame(gameName) {
+            window.router.navigate('gameplay', gameName);
+        }
+
+        function renderGameplayScreen(gameName) {
+            return `
+                <div class="max-w-xl mx-auto space-y-6 py-6 text-center">
+                    <div class="bg-pixCard/90 border border-white/10 rounded-3xl p-8 space-y-6 shadow-xl">
+                        <div class="text-5xl">🎮</div>
+                        <h3 class="text-2xl font-black text-white">${gameName}</h3>
+                        <p class="text-gray-400 text-sm">أتمم الجولة وسجل أفضل رقم قياسي لك!</p>
+                        <button onclick="finishGameSession('${gameName}', 250)" class="w-full py-4 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-2xl shadow-neon transition">
+                            إنهاء الجولة العودة للرئيسية ✅
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function finishGameSession(gameName, score) {
+            appState.stats.gamesPlayed++;
+            saveAppState();
+            showToast('تم حفظ نتيجة الجولة بنجاح!', 'success');
+            window.router.navigate('home');
+        }
+
+        window.onload = function() {
+            updateHeaderCoins();
+            window.router.navigate('home');
+        };
+    </script>
+</body>
+</html>
