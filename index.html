@@ -1,1424 +1,1807 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" class="dark">
+<html lang="ar" dir="rtl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>PIXPLAY | العب. تحدَّ نفسك. حطّم رقمك.</title>
+    <title>⚡ PLXPLAY - منصة الألعاب الاحترافية</title>
+    <!-- Tailwind CSS CDN -->
     <script src="https://cdn.tailwindcss.com"></script>
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    colors: {
-                        pixDark: '#090a0f',
-                        pixCard: '#13151f',
-                        pixCardHover: '#1c1f2e',
-                        pixAccent: '#6366f1',
-                        pixNeon: '#22c55e',
-                        pixGold: '#eab308',
-                        pixPurple: '#a855f7',
-                        pixPink: '#ec4899',
-                        pixCyan: '#06b6d4'
-                    },
-                    boxShadow: {
-                        'neon': '0 0 25px rgba(99, 102, 241, 0.3)',
-                        'gold': '0 0 25px rgba(234, 179, 8, 0.4)',
-                        'pink': '0 0 25px rgba(236, 72, 153, 0.4)',
-                        'cyan': '0 0 25px rgba(6, 182, 212, 0.4)'
-                    }
-                }
-            }
-        }
-    </script>
-    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;900&family=Tajawal:wght@400;500;700;800&display=swap" rel="stylesheet">
+    <!-- Google Fonts: Tajawal & Cairo -->
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700;800;900&family=Tajawal:wght@400;500;700;900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Tone.js for Sound Effects -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
     <style>
-        body {
+        :root {
+            --bg-main: #0a0b10;
+            --bg-card: #12141c;
+            --bg-card-hover: #191c27;
+            --accent: #6366f1;
+            --accent-glow: rgba(99, 102, 241, 0.4);
+            --neon-gold: #f59e0b;
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+            --border: rgba(255, 255, 255, 0.08);
+            --success: #10b981;
+            --danger: #ef4444;
+            --radius: 16px;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
             font-family: 'Cairo', 'Tajawal', sans-serif;
-            background-color: #090a0f;
-            color: #f3f4f6;
-            overflow-x: hidden;
             user-select: none;
+            -webkit-user-select: none;
             touch-action: manipulation;
         }
 
-        #bg-canvas {
-            position: fixed;
-            top: 0;
-            left: 0;
-            width: 100vw;
-            height: 100vh;
-            pointer-events: none;
-            z-index: 0;
-        }
-
-        .ambient-glow {
-            position: fixed;
-            width: 500px;
-            height: 500px;
-            border-radius: 50%;
-            filter: blur(120px);
-            z-index: 0;
-            pointer-events: none;
-            opacity: 0.15;
-            animation: ambientMove 15s ease-in-out infinite alternate;
-        }
-
-        @keyframes ambientMove {
-            0% { transform: translate(-100px, -100px) scale(1); }
-            50% { transform: translate(200px, 150px) scale(1.2); }
-            100% { transform: translate(-50px, 250px) scale(0.9); }
-        }
-
-        .glow-text {
-            text-shadow: 0 0 15px rgba(99, 102, 241, 0.6);
-        }
-        @keyframes floatSlow {
-            0%, 100% { transform: translateY(0px) rotate(0deg); }
-            50% { transform: translateY(-12px) rotate(3deg); }
-        }
-        .float-anim {
-            animation: floatSlow 5s ease-in-out infinite;
-        }
-        @keyframes shake {
-            0%, 100% { transform: translateX(0); }
-            20%, 60% { transform: translateX(-6px); }
-            40%, 80% { transform: translateX(6px); }
-        }
-        .animate-shake {
-            animation: shake 0.4s ease-in-out;
-        }
-        ::-webkit-scrollbar {
-            width: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #090a0f;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #1c1f2e;
-            border-radius: 4px;
-        }
-        
-        header, main, footer, #settings-modal, #toast-container, .modal-overlay {
+        body {
+            background-color: var(--bg-main);
+            color: var(--text-main);
+            min-height: 100vh;
+            overflow-x: hidden;
             position: relative;
-            z-index: 10;
         }
 
-        .tile-blue { background: #3b82f6; border-color: #60a5fa; box-shadow: 0 0 15px rgba(59, 130, 246, 0.6); }
-        .tile-purple { background: #8b5cf6; border-color: #a78bfa; box-shadow: 0 0 15px rgba(139, 92, 246, 0.6); }
-        .tile-green { background: #10b981; border-color: #34d399; box-shadow: 0 0 15px rgba(16, 185, 129, 0.6); }
-        .tile-fire { background: linear-gradient(135deg, #f97316, #ef4444); border-color: #fb923c; box-shadow: 0 0 20px rgba(249, 115, 22, 0.8); }
-        .tile-electric { background: linear-gradient(135deg, #06b6d4, #3b82f6); border-color: #22d3ee; box-shadow: 0 0 20px rgba(6, 182, 212, 0.8); }
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: var(--bg-main); }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
+
+        @keyframes floatSlow {
+            0%, 100% { transform: translateY(0px) scale(1); }
+            50% { transform: translateY(-20px) scale(1.05); }
+        }
+
+        @keyframes pulseGlow {
+            0%, 100% { box-shadow: 0 0 20px rgba(59, 130, 246, 0.5); }
+            50% { box-shadow: 0 0 40px rgba(59, 130, 246, 0.8), 0 0 60px rgba(147, 51, 234, 0.4); }
+        }
+
+        @keyframes shakeScreen {
+            0%, 100% { transform: translateX(0); }
+            20%, 60% { transform: translateX(-8px); }
+            40%, 80% { transform: translateX(8px); }
+        }
+
+        @keyframes popIn {
+            0% { transform: scale(0.5); opacity: 0; }
+            70% { transform: scale(1.1); opacity: 1; }
+            100% { transform: scale(1); opacity: 1; }
+        }
+
+        @keyframes coinFloatUp {
+            0% { transform: translateY(0) scale(1); opacity: 1; }
+            100% { transform: translateY(-60px) scale(1.2); opacity: 0; }
+        }
+
+        @keyframes particleFloat {
+            0% { transform: translateY(105vh) translateX(0); opacity: 0; }
+            20% { opacity: 0.6; }
+            80% { opacity: 0.6; }
+            100% { transform: translateY(-10vh) translateX(50px); opacity: 0; }
+        }
+
+        .particle {
+            position: fixed;
+            bottom: -20px;
+            background: rgba(99, 102, 241, 0.4);
+            border-radius: 50%;
+            pointer-events: none;
+            z-index: 1;
+            animation: particleFloat linear infinite;
+        }
+
+        .animate-float { animation: floatSlow 6s ease-in-out infinite; }
+        .animate-glow { animation: pulseGlow 3s ease-in-out infinite; }
+        .shake { animation: shakeScreen 0.4s ease-in-out; }
+        .pop { animation: popIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; }
+        .coin-popup { animation: coinFloatUp 0.8s ease-out forwards; }
+
+        nav {
+            position: fixed;
+            top: 0; left: 0;
+            width: 100%;
+            height: 70px;
+            background: rgba(10, 11, 16, 0.85);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 0 5%;
+            z-index: 1000;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 900;
+            color: var(--text-main);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            cursor: pointer;
+            text-shadow: 0 0 15px var(--accent-glow);
+        }
+
+        .logo i { color: var(--neon-gold); }
+
+        .nav-links {
+            display: flex;
+            gap: 20px;
+            list-style: none;
+        }
+
+        .nav-links a {
+            color: var(--text-muted);
+            text-decoration: none;
+            font-weight: 500;
+            font-size: 0.95rem;
+            transition: 0.3s;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .nav-links a:hover, .nav-links a.active {
+            color: var(--text-main);
+            text-shadow: 0 0 10px var(--accent-glow);
+        }
+
+        .coins-badge {
+            background: rgba(245, 158, 11, 0.1);
+            border: 1px solid rgba(245, 158, 11, 0.3);
+            padding: 6px 14px;
+            border-radius: 20px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 700;
+            color: var(--neon-gold);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 90px auto 40px;
+            padding: 0 20px;
+        }
+
+        .section {
+            display: none;
+            animation: fadeIn 0.4s ease forwards;
+        }
+
+        .section.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .hero {
+            text-align: center;
+            padding: 60px 20px;
+            background: linear-gradient(135deg, rgba(99, 102, 241, 0.1), rgba(18, 20, 28, 0.4));
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            margin-bottom: 40px;
+        }
+
+        .hero h1 {
+            font-size: 3rem;
+            font-weight: 900;
+            margin-bottom: 10px;
+            background: linear-gradient(to right, #fff, var(--accent));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+
+        .hero h2 {
+            font-size: 1.3rem;
+            color: var(--neon-gold);
+            margin-bottom: 15px;
+            font-weight: 700;
+        }
+
+        .hero p {
+            color: var(--text-muted);
+            font-size: 1rem;
+            max-width: 600px;
+            margin: 0 auto 30px;
+        }
+
+        .btn-group {
+            display: flex;
+            justify-content: center;
+            gap: 15px;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            background: var(--accent);
+            color: white;
+            border: none;
+            padding: 12px 28px;
+            border-radius: 12px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: 0.3s;
+            box-shadow: 0 0 20px var(--accent-glow);
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            text-decoration: none;
+        }
+
+        .btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 0 30px var(--accent);
+        }
+
+        .btn-secondary {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            box-shadow: none;
+        }
+
+        .btn-secondary:hover { background: var(--bg-card-hover); }
+
+        .section-title {
+            font-size: 1.5rem;
+            font-weight: 800;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .grid-games {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .game-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 24px;
+            transition: 0.3s;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+
+        .game-card:hover {
+            border-color: var(--accent);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+        }
+
+        .game-icon { font-size: 2.5rem; color: var(--accent); margin-bottom: 15px; }
+
+        .packs-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .pack-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 30px;
+            text-align: center;
+            position: relative;
+            overflow: hidden;
+            transition: 0.3s;
+        }
+
+        .pack-card.mythic { border-color: rgba(59, 130, 246, 0.4); }
+        .pack-card.admin { border-color: rgba(168, 85, 247, 0.5); }
+        .pack-card.secret { 
+            border-color: rgba(239, 68, 68, 0.8); 
+            box-shadow: 0 0 30px rgba(239, 68, 68, 0.25);
+            background: linear-gradient(135deg, rgba(239, 68, 68, 0.05), var(--bg-card));
+        }
+
+        .pack-icon { font-size: 3.5rem; margin-bottom: 15px; }
+
+        .game-arena {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 30px;
+            text-align: center;
+            max-width: 650px;
+            margin: 0 auto;
+            position: relative;
+            min-height: 480px;
+        }
+
+        .shop-grid, .achievements-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 20px;
+        }
+
+        .item-card {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        .item-rarity {
+            font-size: 0.75rem;
+            padding: 3px 8px;
+            border-radius: 6px;
+            display: inline-block;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+
+        .rarity-common { background: rgba(148, 163, 184, 0.2); color: #94a3b8; }
+        .rarity-rare { background: rgba(59, 130, 246, 0.2); color: #3b82f6; }
+        .rarity-epic { background: rgba(168, 85, 247, 0.2); color: #a855f7; }
+        .rarity-legendary { background: rgba(245, 158, 11, 0.2); color: #f59e0b; }
+        .rarity-secret { background: rgba(239, 68, 68, 0.25); color: #ef4444; border: 1px solid rgba(239, 68, 68, 0.5); box-shadow: 0 0 15px rgba(239, 68, 68, 0.3); }
+
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.85);
+            backdrop-filter: blur(10px);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+        }
+
+        .modal-content {
+            background: var(--bg-card);
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            padding: 40px;
+            text-align: center;
+            max-width: 450px;
+            width: 90%;
+            animation: scaleUp 0.3s ease;
+        }
+
+        .countdown-number {
+            font-size: 5rem;
+            font-weight: 900;
+            color: var(--neon-gold);
+            animation: pulseNum 0.8s infinite alternate;
+            text-shadow: 0 0 30px rgba(245, 158, 11, 0.6);
+        }
+
+        @keyframes pulseNum {
+            from { transform: scale(0.9); opacity: 0.7; }
+            to { transform: scale(1.1); opacity: 1; }
+        }
+
+        @keyframes scaleUp {
+            from { transform: scale(0.8); opacity: 0; }
+            to { transform: scale(1); opacity: 1; }
+        }
+
+        @media(max-width: 768px) {
+            .nav-links { display: none; }
+            .hero h1 { font-size: 2.2rem; }
+        }
     </style>
 </head>
-<body class="min-h-screen flex flex-col antialiased selection:bg-indigo-500 selection:text-white">
+<body id="body-theme">
 
-    <canvas id="bg-canvas"></canvas>
-    <div class="ambient-glow bg-indigo-600 top-0 left-1/4"></div>
-    <div class="ambient-glow bg-purple-600 bottom-0 right-1/4" style="animation-delay: -5s;"></div>
+    <div id="particles-container"></div>
 
-    <header class="sticky top-0 z-50 backdrop-blur-md bg-pixDark/80 border-b border-white/10">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-20 flex items-center justify-between">
-            <div class="flex items-center gap-3 cursor-pointer" onclick="router.navigate('home')">
-                <div class="w-12 h-12 rounded-2xl bg-gradient-to-tr from-indigo-600 to-violet-500 flex items-center justify-center shadow-neon">
-                    <i class="fa-solid fa-bolt text-2xl text-white"></i>
+    <nav>
+        <div class="logo" onclick="switchSection('home')">
+            <i class="fa-solid fa-bolt"></i> PLXPLAY
+        </div>
+        <ul class="nav-links">
+            <li><a onclick="switchSection('home')" id="nav-home" class="active"><i class="fa-solid fa-house"></i> الرئيسية</a></li>
+            <li><a onclick="switchSection('games')" id="nav-games"><i class="fa-solid fa-gamepad"></i> الألعاب</a></li>
+            <li><a onclick="switchSection('packs')" id="nav-packs"><i class="fa-solid fa-gift"></i> البكجات</a></li>
+            <li><a onclick="switchSection('achievements')" id="nav-achievements"><i class="fa-solid fa-trophy"></i> الإنجازات</a></li>
+            <li><a onclick="switchSection('store')" id="nav-store"><i class="fa-solid fa-store"></i> المتجر</a></li>
+            <li><a onclick="switchSection('inventory')" id="nav-inventory"><i class="fa-solid fa-backpack"></i> مقتنياتي</a></li>
+            <li><a onclick="switchSection('profile')" id="nav-profile"><i class="fa-solid fa-user"></i> الملف الشخصي</a></li>
+        </ul>
+        <div class="coins-badge">
+            <i class="fa-solid fa-coins"></i> <span id="coins-display">500</span>
+        </div>
+    </nav>
+
+    <div class="container">
+
+        <div id="section-home" class="section active">
+            <div class="hero">
+                <h1>⚡ PLXPLAY</h1>
+                <h2>"العب. تحدَّ نفسك. حطّم رقمك."</h2>
+                <p>مجموعة من الألعاب السريعة والممتعة... اختبر سرعتك وذاكرتك وترتيبك وتركيزك مع أصوات تفاعلية دقيقة!</p>
+                <div class="btn-group">
+                    <button class="btn" onclick="switchSection('games')"><i class="fa-solid fa-play"></i> ابدأ اللعب</button>
+                    <button class="btn btn-secondary" onclick="switchSection('packs')"><i class="fa-solid fa-gift"></i> استكشف البكجات</button>
                 </div>
+            </div>
+
+            <h3 class="section-title"><i class="fa-solid fa-fire"></i> ألعاب مميزة</h3>
+            <div class="grid-games">
+                <div class="game-card">
+                    <div>
+                        <div class="game-icon"><i class="fa-solid fa-stopwatch"></i></div>
+                        <h3>🚦 اضغط بالوقت المناسب</h3>
+                        <p>تحدَّ دقة توقيتك! أوقف المؤشر داخل المنطقة الخضراء بدقة فائقة.</p>
+                        <div style="font-size: 0.85rem; color: var(--neon-gold); margin-top: 15px; font-weight: 600;">أفضل نتيجة: <span id="home-best-timing">0</span></div>
+                    </div>
+                    <button class="btn" style="margin-top: 20px;" onclick="startTimingGame()"><i class="fa-solid fa-play"></i> العب الآن</button>
+                </div>
+                <div class="game-card">
+                    <div>
+                        <div class="game-icon"><i class="fa-solid fa-brain"></i></div>
+                        <h3>🧠 احفظ المكان</h3>
+                        <p>اختبر ذاكرتك المذهلة! تذكر المربعات المضيئة واضغط عليها بالترتيب الصحيح.</p>
+                        <div style="font-size: 0.85rem; color: var(--neon-gold); margin-top: 15px; font-weight: 600;">أفضل نتيجة: <span id="home-best-memory">0</span></div>
+                    </div>
+                    <button class="btn" style="margin-top: 20px;" onclick="startMemoryGame()"><i class="fa-solid fa-play"></i> العب الآن</button>
+                </div>
+                <div class="game-card">
+                    <div>
+                        <div class="game-icon"><i class="fa-solid fa-bullseye"></i></div>
+                        <h3>🎯 لا تفوّت الهدف</h3>
+                        <p>لعبة رد الفعل والسرعة الاحترافية! أصب الأهداف المتطايرة بدقة قبل اختفائها.</p>
+                        <div style="font-size: 0.85rem; color: var(--neon-gold); margin-top: 15px; font-weight: 600;">أفضل نتيجة: <span id="home-best-target">0</span></div>
+                    </div>
+                    <button class="btn" style="margin-top: 20px;" onclick="startTargetGameMenu()"><i class="fa-solid fa-play"></i> العب الآن</button>
+                </div>
+                <div class="game-card">
+                    <div>
+                        <div class="game-icon"><i class="fa-solid fa-arrow-down-1-9"></i></div>
+                        <h3>🔢 الترتيب</h3>
+                        <p>لعبة التحدي والسرعة الاحترافية الجديدة! رتّب الأرقام تصاعدياً أو تنازلياً قبل نفاذ الوقت.</p>
+                        <div style="font-size: 0.85rem; color: var(--neon-gold); margin-top: 15px; font-weight: 600;">أفضل نتيجة: <span id="home-best-sorting">0</span></div>
+                    </div>
+                    <button class="btn" style="margin-top: 20px;" onclick="startSortingGame()"><i class="fa-solid fa-play"></i> العب الآن</button>
+                </div>
+            </div>
+
+            <h3 class="section-title"><i class="fa-solid fa-calendar-day"></i> الجائزة اليومية</h3>
+            <div class="pack-card" style="margin-bottom: 40px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; text-align: right;">
                 <div>
-                    <h1 class="text-2xl font-black tracking-wider bg-gradient-to-r from-indigo-400 via-purple-300 to-pink-400 bg-clip-text text-transparent">PIXPLAY</h1>
-                    <span class="text-xs text-indigo-400 tracking-widest font-semibold">ARCADE HUB</span>
+                    <h3>سلسلة الدخول اليومي 🔥 <span id="streak-count">1</span> أيام</h3>
+                    <p style="color: var(--text-muted); margin-top: 5px;">استلم مكافأتك اليومية لزيادة العملات ورفع مستواك!</p>
                 </div>
-            </div>
-
-            <nav class="hidden lg:flex items-center gap-1 bg-white/5 p-1.5 rounded-2xl border border-white/10">
-                <button onclick="router.navigate('home')" id="nav-home" class="nav-btn px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 text-white bg-indigo-600 shadow-neon">
-                    <i class="fa-solid fa-house"></i> الرئيسية
-                </button>
-                <button onclick="router.navigate('games')" id="nav-games" class="nav-btn px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 text-gray-400 hover:text-white hover:bg-white/5">
-                    <i class="fa-solid fa-gamepad"></i> الألعاب
-                </button>
-                <button onclick="router.navigate('achievements')" id="nav-achievements" class="nav-btn px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 text-gray-400 hover:text-white hover:bg-white/5">
-                    <i class="fa-solid fa-trophy"></i> الإنجازات
-                </button>
-                <button onclick="router.navigate('store')" id="nav-store" class="nav-btn px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 text-gray-400 hover:text-white hover:bg-white/5">
-                    <i class="fa-solid fa-store"></i> المتجر
-                </button>
-                <button onclick="router.navigate('daily')" id="nav-daily" class="nav-btn px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 text-gray-400 hover:text-white hover:bg-white/5">
-                    <i class="fa-solid fa-gift"></i> اليومية
-                </button>
-                <button onclick="router.navigate('profile')" id="nav-profile" class="nav-btn px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 text-gray-400 hover:text-white hover:bg-white/5">
-                    <i class="fa-solid fa-user"></i> الملف الشخصي
-                </button>
-            </nav>
-
-            <div class="flex items-center gap-4">
-                <div class="flex items-center gap-2 bg-gradient-to-r from-amber-500/20 to-yellow-500/10 border border-amber-500/30 px-4 py-2 rounded-2xl shadow-gold">
-                    <span class="text-xl">🪙</span>
-                    <span id="global-coins" class="font-black text-amber-300 text-lg">2,450</span>
-                </div>
-
-                <button onclick="openSettingsModal()" class="w-11 h-11 rounded-2xl bg-white/5 border border-white/10 hover:bg-white/10 flex items-center justify-center text-gray-300 transition">
-                    <i class="fa-solid fa-gear text-lg"></i>
-                </button>
-
-                <button onclick="toggleMobileMenu()" class="lg:hidden w-11 h-11 rounded-2xl bg-white/5 border border-white/10 flex items-center justify-center text-gray-300">
-                    <i class="fa-solid fa-bars text-xl" id="mobile-menu-icon"></i>
-                </button>
+                <button class="btn" onclick="openDailyRewardsModal()">🎁 استلم الجائزة اليومية</button>
             </div>
         </div>
 
-        <div id="mobile-menu" class="hidden lg:hidden border-t border-white/10 bg-pixCard px-4 py-6 space-y-3">
-            <button onclick="router.navigate('home'); toggleMobileMenu();" class="w-full text-right px-4 py-3 rounded-xl font-bold flex items-center gap-3 text-white bg-indigo-600">
-                <i class="fa-solid fa-house"></i> الرئيسية
-            </button>
-            <button onclick="router.navigate('games'); toggleMobileMenu();" class="w-full text-right px-4 py-3 rounded-xl font-bold flex items-center gap-3 text-gray-300 hover:bg-white/5">
-                <i class="fa-solid fa-gamepad"></i> الألعاب
-            </button>
-            <button onclick="router.navigate('achievements'); toggleMobileMenu();" class="w-full text-right px-4 py-3 rounded-xl font-bold flex items-center gap-3 text-gray-300 hover:bg-white/5">
-                <i class="fa-solid fa-trophy"></i> الإنجازات
-            </button>
-            <button onclick="router.navigate('store'); toggleMobileMenu();" class="w-full text-right px-4 py-3 rounded-xl font-bold flex items-center gap-3 text-gray-300 hover:bg-white/5">
-                <i class="fa-solid fa-store"></i> المتجر
-            </button>
-            <button onclick="router.navigate('daily'); toggleMobileMenu();" class="w-full text-right px-4 py-3 rounded-xl font-bold flex items-center gap-3 text-gray-300 hover:bg-white/5">
-                <i class="fa-solid fa-gift"></i> اليومية
-            </button>
-            <button onclick="router.navigate('profile'); toggleMobileMenu();" class="w-full text-right px-4 py-3 rounded-xl font-bold flex items-center gap-3 text-gray-300 hover:bg-white/5">
-                <i class="fa-solid fa-user"></i> الملف الشخصي
-            </button>
+        <div id="section-games" class="section">
+            <h2 class="section-title"><i class="fa-solid fa-gamepad"></i> ألعاب PLXPLAY</h2>
+            <div class="grid-games">
+                <div class="game-card" style="border-color: var(--accent);">
+                    <div>
+                        <div class="game-icon"><i class="fa-solid fa-stopwatch"></i></div>
+                        <h3>🚦 اضغط بالوقت المناسب</h3>
+                        <p>توقيت مثالي ورد فعل سريع! أوقف المؤشر داخل الهدف الأخضر.</p>
+                    </div>
+                    <button class="btn" style="margin-top: 20px;" onclick="startTimingGame()"><i class="fa-solid fa-play"></i> ابدأ التحدي</button>
+                </div>
+                <div class="game-card">
+                    <div>
+                        <div class="game-icon"><i class="fa-solid fa-brain"></i></div>
+                        <h3>🧠 احفظ المكان</h3>
+                        <p>تحدي الذاكرة المطلق! تذكر أماكن المربعات البارزة وتجنب الأخطاء في كل مستوى متصاعد.</p>
+                    </div>
+                    <button class="btn" style="margin-top: 20px;" onclick="startMemoryGame()"><i class="fa-solid fa-play"></i> ابدأ التحدي</button>
+                </div>
+                <div class="game-card">
+                    <div>
+                        <div class="game-icon"><i class="fa-solid fa-bullseye"></i></div>
+                        <h3>🎯 لا تفوّت الهدف</h3>
+                        <p>أصب الأهداف المتطايرة بدقة قبل اختفائها واجمع الـ Combo والـ Perfect.</p>
+                    </div>
+                    <button class="btn" style="margin-top: 20px;" onclick="startTargetGameMenu()"><i class="fa-solid fa-play"></i> ابدأ التحدي</button>
+                </div>
+                <div class="game-card">
+                    <div>
+                        <div class="game-icon"><i class="fa-solid fa-arrow-down-1-9"></i></div>
+                        <h3>🔢 الترتيب</h3>
+                        <p>رتّب الأرقام تصاعدياً أو تنازلياً بسرعة عالية قبل انتهاء الوقت وبدون أخطاء.</p>
+                    </div>
+                    <button class="btn" style="margin-top: 20px;" onclick="startSortingGame()"><i class="fa-solid fa-play"></i> ابدأ التحدي</button>
+                </div>
+            </div>
         </div>
-    </header>
 
-    <main id="app-container" class="flex-grow max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 w-full">
-        <!-- Dynamic views rendered via JS -->
-    </main>
-
-    <footer class="border-t border-white/10 py-8 bg-pixDark/90 mt-auto">
-        <div class="max-w-7xl mx-auto px-4 text-center space-y-3">
-            <div class="flex items-center justify-center gap-2">
-                <div class="w-8 h-8 rounded-xl bg-indigo-600 flex items-center justify-center text-white font-bold">
-                    <i class="fa-solid fa-bolt text-sm"></i>
-                </div>
-                <span class="font-bold text-lg tracking-wider">PIXPLAY</span>
+        <div id="section-play-arena" class="section">
+            <div style="margin-bottom: 20px;">
+                <button class="btn btn-secondary" onclick="switchSection('games')"><i class="fa-solid fa-arrow-right"></i> العودة للألعاب</button>
             </div>
-            <p class="text-gray-400 text-sm">العب. تحدَّ نفسك. حطّم رقمك.</p>
-            <p class="text-xs text-gray-600">© 2026 PIXPLAY Arcade Hub. جميع الحقوق محفوظة.</p>
+            <div class="game-arena" id="arena-box"></div>
         </div>
-    </footer>
 
-    <!-- Settings Modal -->
-    <div id="settings-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
-        <div class="bg-pixCard border border-white/10 rounded-3xl p-6 sm:p-8 max-w-md w-full space-y-6 shadow-2xl relative">
-            <div class="flex items-center justify-between">
-                <h3 class="text-xl font-black flex items-center gap-2">
-                    <i class="fa-solid fa-gear text-indigo-400"></i> الإعدادات
-                </h3>
-                <button onclick="closeSettingsModal()" class="w-9 h-9 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-gray-400">
-                    <i class="fa-solid fa-xmark text-lg"></i>
-                </button>
-            </div>
-            <div class="space-y-4">
-                <div class="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5">
-                    <span class="font-bold flex items-center gap-2"><i class="fa-solid fa-volume-high text-indigo-400"></i> الصوت</span>
-                    <input type="checkbox" id="setting-sound" checked onchange="saveSettings()" class="w-6 h-6 accent-indigo-600 cursor-pointer rounded">
+        <div id="section-packs" class="section">
+            <h2 class="section-title"><i class="fa-solid fa-gift"></i> نظام البكجات المجانية</h2>
+            
+            <div class="pack-card" style="margin-bottom: 25px; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 20px; text-align: right; background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), var(--bg-card));">
+                <div>
+                    <h3 style="font-size: 1.3rem; margin-bottom: 5px;">🎁 البكجات المتاحة: <span id="packs-count-display" style="color: var(--neon-gold);">2</span> / 2</h3>
+                    <p style="color: var(--text-muted); font-size: 0.9rem;" id="packs-timer-text">البكجات جاهزة للفتح الآن!</p>
                 </div>
-                <div class="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5">
-                    <span class="font-bold flex items-center gap-2"><i class="fa-solid fa-wand-magic-sparkles text-purple-400"></i> المؤثرات البصرية</span>
-                    <input type="checkbox" id="setting-fx" checked onchange="saveSettings()" class="w-6 h-6 accent-indigo-600 cursor-pointer rounded">
-                </div>
-                <div class="flex items-center justify-between p-4 bg-white/5 rounded-2xl border border-white/5">
-                    <span class="font-bold flex items-center gap-2"><i class="fa-solid fa-mobile-screen text-pink-400"></i> الاهتزاز</span>
-                    <input type="checkbox" id="setting-vibration" checked onchange="saveSettings()" class="w-6 h-6 accent-indigo-600 cursor-pointer rounded">
+                <div id="packs-timer-clock" style="font-family: monospace; font-size: 1.2rem; font-weight: 900; color: var(--accent); background: var(--bg-main); padding: 10px 20px; border-radius: 12px; border: 1px solid var(--border);">
+                    00:00:00
                 </div>
             </div>
-            <button onclick="closeSettingsModal()" class="w-full py-3.5 bg-gradient-to-r from-indigo-600 to-violet-600 font-bold rounded-2xl shadow-neon hover:opacity-95 transition">
-                حفظ وإغلاق
-            </button>
+
+            <p style="color: var(--text-muted); margin-bottom: 25px;">اختر البكج المناسب وافتحه بـ العد التنازلي (3...2...1)! الحد الأقصى بكجان كل 24 ساعة ولا تتراكم.</p>
+            
+            <div class="packs-container">
+                <div class="pack-card mythic">
+                    <div class="pack-icon">🔵</div>
+                    <h3>MYTHIC PACK</h3>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 5px;">يحتوي على عناصر عادية ونادرة.</p>
+                    <div style="font-size: 1rem; color: var(--neon-gold); font-weight: 700; margin: 15px 0;">⚡ فرصة جيدة</div>
+                    <button class="btn" onclick="startPackOpening('mythic')">🎁 افتح MYTHIC</button>
+                </div>
+
+                <div class="pack-card admin">
+                    <div class="pack-icon">🟣</div>
+                    <h3>ADMIN PACK</h3>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 5px;">عناصر متوسطة وعادية أقوى قليلاً.</p>
+                    <div style="font-size: 1rem; color: var(--neon-gold); font-weight: 700; margin: 15px 0;">⚡ جوائز أفضل</div>
+                    <button class="btn" style="background: #a855f7;" onclick="startPackOpening('admin')">🎁 افتح ADMIN</button>
+                </div>
+
+                <div class="pack-card secret">
+                    <div class="pack-icon">🔴</div>
+                    <h3>SECRET PACK</h3>
+                    <p style="color: var(--text-muted); font-size: 0.9rem; margin-top: 5px;">الأندر والأقوى! يحتوي على Secret حصرية ونادرة جداً.</p>
+                    <div style="font-size: 1rem; color: var(--danger); font-weight: 700; margin: 15px 0;">🔥 جوائز أسطورية خارقة</div>
+                    <button class="btn" style="background: var(--danger);" onclick="startPackOpening('secret')">🎁 افتح SECRET</button>
+                </div>
+            </div>
+        </div>
+
+        <div id="section-achievements" class="section">
+            <h2 class="section-title"><i class="fa-solid fa-trophy"></i> الإنجازات والجوائز</h2>
+            <div class="achievements-grid" id="achievements-container"></div>
+        </div>
+
+        <div id="section-store" class="section">
+            <h2 class="section-title"><i class="fa-solid fa-store"></i> متجر PLXPLAY المركزي</h2>
+            <div class="shop-grid" id="shop-container"></div>
+        </div>
+
+        <div id="section-inventory" class="section">
+            <h2 class="section-title"><i class="fa-solid fa-backpack"></i> مقتنياتي الشخصية</h2>
+            <div class="shop-grid" id="inventory-container"></div>
+        </div>
+
+        <div id="section-profile" class="section">
+            <h2 class="section-title"><i class="fa-solid fa-user"></i> الملف الشخصي والإحصائيات</h2>
+            <div class="pack-card" style="text-align: right; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
+                <div>
+                    <h3 style="font-size: 1.5rem; margin-bottom: 5px;">اللاعب المحترف</h3>
+                    <p style="color: var(--neon-gold); font-weight: 700;" id="profile-level">⭐ المستوى 1 (0 / 100 XP)</p>
+                </div>
+                <div style="display: flex; gap: 15px; margin-top: 15px;">
+                    <div style="background: var(--bg-main); padding: 15px; border-radius: 12px; text-align: center;">
+                        <div style="font-size: 1.2rem; font-weight: 900; color: var(--neon-gold);" id="stat-total-coins">500</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">إجمالي العملات</div>
+                    </div>
+                    <div style="background: var(--bg-main); padding: 15px; border-radius: 12px; text-align: center;">
+                        <div style="font-size: 1.2rem; font-weight: 900; color: var(--accent);" id="stat-total-games">0</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">ألعاب لعبتها</div>
+                    </div>
+                </div>
+            </div>
+
+            <h3 class="section-title" style="margin-top: 30px;"><i class="fa-solid fa-chart-bar"></i> الأرقام القياسية والإحصائيات</h3>
+            <div class="grid-games">
+                <div class="game-card">
+                    <h4>🚦 اضغط بالوقت المناسب</h4>
+                    <p style="font-size: 1.5rem; font-weight: 900; color: var(--neon-gold); margin-top: 10px;" id="stat-best-timing">0</p>
+                </div>
+                <div class="game-card">
+                    <h4>🧠 احفظ المكان</h4>
+                    <p style="font-size: 1.5rem; font-weight: 900; color: var(--neon-gold); margin-top: 10px;" id="stat-best-memory">0</p>
+                </div>
+                <div class="game-card">
+                    <h4>🎯 لا تفوّت الهدف</h4>
+                    <p style="font-size: 1.5rem; font-weight: 900; color: var(--neon-gold); margin-top: 10px;" id="stat-best-target">0</p>
+                </div>
+                <div class="game-card">
+                    <h4>🔢 الترتيب</h4>
+                    <p style="font-size: 1.5rem; font-weight: 900; color: var(--neon-gold); margin-top: 10px;" id="stat-best-sorting">0</p>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal-content" id="modal-box">
+            <h2 id="modal-title" style="margin-bottom: 15px;">🎉 تهانينا!</h2>
+            <div id="modal-body" style="font-size: 1.1rem; color: var(--text-muted); margin-bottom: 25px;">حصلت على مكافأة رائعة!</div>
+            <button class="btn" onclick="closeModal()">✅ رائع!</button>
         </div>
     </div>
 
-    <div id="toast-container" class="fixed bottom-6 left-6 z-50 flex flex-col gap-3 pointer-events-none"></div>
+    <div class="modal-overlay" id="daily-modal-overlay">
+        <div class="modal-content" style="max-width: 500px;" id="daily-modal-box">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 15px;">
+                <h3>🎁 الجائزة اليومية والجوائز التراكمية</h3>
+                <button onclick="closeDailyModal()" style="background: none; border: none; color: white; font-size: 1.2rem; cursor: pointer;">✕</button>
+            </div>
+            <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">سلسلة الدخول اليومي 🔥 <span id="daily-streak-modal-text" style="color: var(--neon-gold);">1 أيام</span></p>
+            <div id="daily-rewards-grid" style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 20px;"></div>
+            <button id="claim-daily-btn" class="btn" style="width: 100%; justify-content: center;" onclick="claimDailyReward()">🎁 استلم جائزة اليوم</button>
+        </div>
+    </div>
 
     <script>
-        window.router = {
-            currentView: 'home',
-            activeGameId: null,
-            gameSessionData: null,
-            navigate(view, param = null) {
-                this.currentView = view;
-                this.activeGameId = param;
-                window.scrollTo({ top: 0, behavior: 'smooth' });
-                this.render();
-                this.updateNavUI();
+        let playerData = JSON.parse(localStorage.getItem('plxplay_data')) || {
+            coins: 500,
+            xp: 0,
+            level: 1,
+            bestScores: { sorting: 0, speed: 0, target: 0, memory: 0, timing: 0 },
+            gamesPlayed: 0,
+            streak: 1,
+            lastDaily: '',
+            packsAvailable: 2,
+            lastPackRefresh: Date.now(),
+            inventory: {
+                pointers: ['ptr_red'],
+                backgrounds: ['bg_default'],
+                successEffects: ['eff_stars'],
+                perfectEffect: 'perf_star',
+                targets: ['default'],
+                hits: ['explosion']
             },
-            updateNavUI() {
-                document.querySelectorAll('.nav-btn').forEach(btn => {
-                    btn.className = "nav-btn px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 text-gray-400 hover:text-white hover:bg-white/5";
-                });
-                const activeBtn = document.getElementById(`nav-${this.currentView}`);
-                if (activeBtn) {
-                    activeBtn.className = "nav-btn px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 text-white bg-indigo-600 shadow-neon";
+            equipped: {
+                pointer: 'ptr_red',
+                background: 'bg_default',
+                successEffect: 'eff_stars',
+                perfectEffect: 'perf_star',
+                target: 'default',
+                hit: 'explosion'
+            },
+            settings: {
+                sound: true,
+                vibration: true
+            }
+        };
+
+        if (playerData.bestScores.sorting === undefined) playerData.bestScores.sorting = 0;
+        if (playerData.bestScores.speed === undefined) playerData.bestScores.speed = 0;
+        if (playerData.bestScores.target === undefined) playerData.bestScores.target = 0;
+        if (playerData.bestScores.memory === undefined) playerData.bestScores.memory = 0;
+        if (playerData.bestScores.timing === undefined) playerData.bestScores.timing = 0;
+        if (!playerData.inventory.targets) playerData.inventory.targets = ['default'];
+        if (!playerData.inventory.hits) playerData.inventory.hits = ['explosion'];
+        if (!playerData.equipped.target) playerData.equipped.target = 'default';
+        if (!playerData.equipped.hit) playerData.equipped.hit = 'explosion';
+
+        function saveGame() {
+            localStorage.setItem('plxplay_data', JSON.stringify(playerData));
+            updateUI();
+        }
+
+        function updateUI() {
+            const coinsDisplay = document.getElementById('coins-display');
+            if(coinsDisplay) coinsDisplay.innerText = playerData.coins;
+
+            const statTotalCoins = document.getElementById('stat-total-coins');
+            if(statTotalCoins) statTotalCoins.innerText = playerData.coins;
+
+            const statTotalGames = document.getElementById('stat-total-games');
+            if(statTotalGames) statTotalGames.innerText = playerData.gamesPlayed;
+            
+            const homeBestSorting = document.getElementById('home-best-sorting');
+            if(homeBestSorting) homeBestSorting.innerText = playerData.bestScores.sorting || 0;
+
+            const homeBestTiming = document.getElementById('home-best-timing');
+            if(homeBestTiming) homeBestTiming.innerText = playerData.bestScores.timing || 0;
+
+            const homeBestTarget = document.getElementById('home-best-target');
+            if(homeBestTarget) homeBestTarget.innerText = playerData.bestScores.target || 0;
+
+            const homeBestMemory = document.getElementById('home-best-memory');
+            if(homeBestMemory) homeBestMemory.innerText = playerData.bestScores.memory || 0;
+
+            const statBestSorting = document.getElementById('stat-best-sorting');
+            if(statBestSorting) statBestSorting.innerText = playerData.bestScores.sorting || 0;
+
+            const statBestTiming = document.getElementById('stat-best-timing');
+            if(statBestTiming) statBestTiming.innerText = playerData.bestScores.timing || 0;
+
+            const statBestTarget = document.getElementById('stat-best-target');
+            if(statBestTarget) statBestTarget.innerText = playerData.bestScores.target || 0;
+
+            const statBestMemory = document.getElementById('stat-best-memory');
+            if(statBestMemory) statBestMemory.innerText = playerData.bestScores.memory || 0;
+
+            const streakCount = document.getElementById('streak-count');
+            if(streakCount) streakCount.innerText = playerData.streak;
+            
+            let xpNeeded = playerData.level * 100;
+            let levelEl = document.getElementById('profile-level');
+            if(levelEl) levelEl.innerText = `⭐ المستوى ${playerData.level} (${playerData.xp} / ${xpNeeded} XP)`;
+            
+            updatePackSystemUI();
+        }
+
+        let toneSynth = null;
+        function initAudio() {
+            if (!toneSynth && window.Tone) {
+                toneSynth = new Tone.Synth().toDestination();
+                Tone.start();
+            }
+        }
+
+        function playSound(type) {
+            if (!playerData.settings.sound || !toneSynth) return;
+            try {
+                if (type === 'click') toneSynth.triggerAttackRelease("C5", "32n");
+                else if (type === 'success') toneSynth.triggerAttackRelease("G5", "16n");
+                else if (type === 'error') toneSynth.triggerAttackRelease("C3", "8n");
+                else if (type === 'win') {
+                    toneSynth.triggerAttackRelease("C5", "16n", "+0");
+                    toneSynth.triggerAttackRelease("E5", "16n", "+0.1");
+                    toneSynth.triggerAttackRelease("G5", "8n", "+0.2");
                 }
-            },
-            render() {
-                const container = document.getElementById('app-container');
-                if (!container) return;
-                if (this.currentView === 'home') container.innerHTML = renderHome();
-                else if (this.currentView === 'games') container.innerHTML = renderGamesPage();
-                else if (this.currentView === 'achievements') container.innerHTML = renderAchievementsPage();
-                else if (this.currentView === 'store') container.innerHTML = renderStorePage();
-                else if (this.currentView === 'daily') container.innerHTML = renderDailyPage();
-                else if (this.currentView === 'profile') container.innerHTML = renderProfilePage();
-                else if (this.currentView === 'gameplay') container.innerHTML = renderGameplayScreen(this.activeGameId);
+            } catch (e) {
+                console.error(e);
             }
+        }
+
+        function switchSection(sectionId) {
+            stopTimingGameLoop();
+            playSound('click');
+            document.querySelectorAll('.section').forEach(sec => sec.classList.remove('active'));
+            document.querySelectorAll('.nav-links a').forEach(a => a.classList.remove('active'));
+            
+            const targetSec = document.getElementById('section-' + sectionId);
+            if (targetSec) targetSec.classList.add('active');
+            
+            const targetNav = document.getElementById('nav-' + sectionId);
+            if (targetNav) targetNav.classList.add('active');
+            
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function addXP(amount) {
+            playerData.xp += amount;
+            let xpNeeded = playerData.level * 100;
+            if (playerData.xp >= xpNeeded) {
+                playerData.xp -= xpNeeded;
+                playerData.level++;
+            }
+            saveGame();
+        }
+
+        function showModal(title, text) {
+            document.getElementById('modal-title').innerText = title;
+            document.getElementById('modal-body').innerText = text;
+            document.getElementById('modal-overlay').style.display = 'flex';
+        }
+
+        function closeModal() {
+            playSound('click');
+            document.getElementById('modal-overlay').style.display = 'none';
+        }
+
+        // --- NEW GAME: اضغط بالوقت المناسب (Timing Precision Game) ---
+        let timingGameData = {
+            score: 0,
+            level: 1,
+            combo: 0,
+            maxCombo: 0,
+            pointerPos: 0,
+            pointerSpeed: 1.2, // البدء بسرعة بطيئة جداً ومريحة
+            direction: 1,
+            targetStart: 35,
+            targetWidth: 35, // مساحة واسعة في البداية لتسهيل اللعب
+            lives: 3, // عدد المحاولات (القلوب)
+            animFrameId: null,
+            isPlaying: false
         };
 
-        const canvas = document.getElementById('bg-canvas');
-        const ctx = canvas.getContext('2d');
-        let particles = [];
+        function startTimingGame() {
+            initAudio();
+            switchSection('play-arena');
+            timingGameData.score = 0;
+            timingGameData.level = 1;
+            timingGameData.combo = 0;
+            timingGameData.maxCombo = 0;
+            timingGameData.lives = 3; // تهيئة 3 قلوب عند البداية
+            timingGameData.isPlaying = true;
 
-        function resizeCanvas() {
-            canvas.width = window.innerWidth;
-            canvas.height = window.innerHeight;
-        }
-        window.addEventListener('resize', resizeCanvas);
-        resizeCanvas();
-
-        class Particle {
-            constructor() {
-                this.x = Math.random() * canvas.width;
-                this.y = Math.random() * canvas.height;
-                this.size = Math.random() * 2.5 + 1;
-                this.speedX = (Math.random() - 0.5) * 0.6;
-                this.speedY = (Math.random() - 0.5) * 0.6;
-                this.color = Math.random() > 0.5 ? 'rgba(99, 102, 241, ' : 'rgba(168, 85, 247, ';
-                this.opacity = Math.random() * 0.5 + 0.2;
-            }
-            update() {
-                this.x += this.speedX;
-                this.y += this.speedY;
-                if (this.x < 0) this.x = canvas.width;
-                if (this.x > canvas.width) this.x = 0;
-                if (this.y < 0) this.y = canvas.height;
-                if (this.y > canvas.height) this.y = 0;
-            }
-            draw() {
-                ctx.fillStyle = this.color + this.opacity + ')';
-                ctx.beginPath();
-                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
-                ctx.fill();
-            }
-        }
-
-        function initParticles() {
-            particles = [];
-            const count = Math.floor((window.innerWidth * window.innerHeight) / 15000);
-            for (let i = 0; i < count; i++) {
-                particles.push(new Particle());
-            }
-        }
-        initParticles();
-
-        function animateBg() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
-            particles.forEach(p => {
-                p.update();
-                p.draw();
-            });
-            requestAnimationFrame(animateBg);
-        }
-        animateBg();
-
-        const DEFAULT_STATE = {
-            coins: 2450,
-            xp: 1250,
-            level: 12,
-            streak: 7,
-            settings: { sound: true, fx: true, vibration: true },
-            highScores: {
-                "احفظ المكان (Memory Grid)": 42,
-                "اضغط أو تخسر (TIX)": 320,
-                "اضغط بالوقت المناسب": 180,
-                "WHERE?": 29
-            },
-            stats: {
-                gamesPlayed: 128,
-                bestScore: 4850,
-                maxCombo: 37,
-                perfects: 82,
-                totalCoinsEarned: 15420
-            },
-            games: [
-                { id: 'MEMORY_GRID', name: 'احفظ المكان (Memory Grid)', desc: 'احفظ المربعات المضاءة وتذكرها بدقة متناهية!', icon: '🧠', color: 'from-blue-600 to-cyan-500', tag: 'ألعاب الذاكرة', playsCount: 142 },
-                { id: 'TIMING_CHALLENGE', name: 'اضغط بالوقت المناسب', desc: 'اختبر سرعة رد فعلك وتوقيتك الدقيق مع أصوات تفاعلية!', icon: '🚦', color: 'from-emerald-500 to-teal-600', tag: 'توقيت دقيق', playsCount: 215 },
-                { id: 'TIX', name: 'اضغط أو تخسر (TIX)', desc: 'لعبة السرعة والتركيز الخارقة: اتبع التعليمات بدقة واضغط في الوقت المناسب قبل نفاد الوقت!', icon: '⚡', color: 'from-amber-500 to-orange-600', tag: 'أسرع', playsCount: 194 },
-                { id: 'WHERE?', name: 'WHERE?', desc: 'راقب جيدًا... أين اختفى؟', icon: '👀', color: 'from-purple-600 to-indigo-600', tag: 'ألعاب الذاكرة', playsCount: 51 }
-            ]
-        };
-
-        let appState = JSON.parse(localStorage.getItem('pixplay_state')) || DEFAULT_STATE;
-
-        function saveAppState() {
-            localStorage.setItem('pixplay_state', JSON.stringify(appState));
-            updateHeaderCoins();
-        }
-
-        function updateHeaderCoins() {
-            const coinEl = document.getElementById('global-coins');
-            if (coinEl) coinEl.textContent = appState.coins.toLocaleString();
-        }
-
-        function triggerVibration() {
-            if (appState.settings.vibration && navigator.vibrate) {
-                navigator.vibrate(40);
-            }
-        }
-
-        function showToast(message, type = 'success') {
-            const container = document.getElementById('toast-container');
-            if (!container) return;
-            const toast = document.createElement('div');
-            const bgCol = type === 'success' ? 'bg-emerald-600/90 border-emerald-400' : type === 'gold' ? 'bg-amber-600/90 border-amber-400' : 'bg-indigo-600/90 border-indigo-400';
-            toast.className = `pointer-events-auto ${bgCol} text-white px-5 py-3 rounded-2xl shadow-2xl border backdrop-blur-md font-bold flex items-center gap-3 transform translate-y-4 opacity-0 transition-all duration-300`;
-            toast.innerHTML = `<i class="fa-solid ${type === 'gold' ? 'fa-coins text-amber-200' : 'fa-circle-check'} text-xl"></i><span>${message}</span>`;
-            container.appendChild(toast);
-            setTimeout(() => { toast.classList.remove('translate-y-4', 'opacity-0'); }, 10);
-            setTimeout(() => {
-                toast.classList.add('translate-y-4', 'opacity-0');
-                setTimeout(() => toast.remove(), 300);
-            }, 3000);
-        }
-
-        function toggleMobileMenu() {
-            const menu = document.getElementById('mobile-menu');
-            const icon = document.getElementById('mobile-menu-icon');
-            if (!menu || !icon) return;
-            menu.classList.toggle('hidden');
-            icon.classList.toggle('fa-bars');
-            icon.classList.toggle('fa-xmark');
-        }
-
-        function openSettingsModal() {
-            const modal = document.getElementById('settings-modal');
-            if (!modal) return;
-            document.getElementById('setting-sound').checked = appState.settings.sound;
-            document.getElementById('setting-fx').checked = appState.settings.fx;
-            document.getElementById('setting-vibration').checked = appState.settings.vibration;
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-        }
-
-        function closeSettingsModal() {
-            const modal = document.getElementById('settings-modal');
-            if (!modal) return;
-            modal.classList.add('hidden');
-            modal.classList.remove('flex');
-        }
-
-        function saveSettings() {
-            appState.settings.sound = document.getElementById('setting-sound').checked;
-            appState.settings.fx = document.getElementById('setting-fx').checked;
-            appState.settings.vibration = document.getElementById('setting-vibration').checked;
-            saveAppState();
-            showToast('تم حفظ الإعدادات بنجاح');
-        }
-
-        function renderHome() {
-            return `
-                <div class="space-y-16 py-6">
-                    <div class="relative text-center py-16 px-4 rounded-3xl bg-gradient-to-b from-indigo-950/40 via-pixCard/80 to-pixDark/90 border border-white/10 shadow-neon overflow-hidden backdrop-blur-md">
-                        <div class="absolute top-6 left-12 text-3xl float-anim text-indigo-400 opacity-60">🧠</div>
-                        <div class="absolute top-12 right-16 text-3xl float-anim text-amber-400 opacity-60" style="animation-delay: 1s;">⚡</div>
-                        <div class="absolute bottom-8 left-24 text-3xl float-anim text-emerald-400 opacity-60" style="animation-delay: 2s;">🎯</div>
-                        <div class="absolute bottom-12 right-28 text-3xl float-anim text-pink-400 opacity-60" style="animation-delay: 1.5s;">💥</div>
-
-                        <div class="relative z-10 max-w-3xl mx-auto space-y-6">
-                            <div class="inline-flex items-center gap-2 bg-indigo-500/10 border border-indigo-500/30 px-4 py-1.5 rounded-full text-indigo-300 font-bold text-sm">
-                                <i class="fa-solid fa-gamepad text-indigo-400"></i> منصة الألعاب التفاعلية المتكاملة
-                            </div>
-                            <h2 class="text-4xl sm:text-6xl font-black tracking-tight bg-gradient-to-r from-white via-indigo-200 to-indigo-400 bg-clip-text text-transparent">
-                                ⚡ PIXPLAY
-                            </h2>
-                            <p class="text-xl sm:text-2xl font-bold text-indigo-200 glow-text">
-                                "العب. تحدَّ نفسك. حطّم رقمك."
-                            </p>
-                            <p class="text-gray-400 max-w-xl mx-auto text-sm sm:text-base">
-                                استمتع بألعاب السرعة الخارقة والتحديات المتجددة وحطّم الأرقام القياسية واكسب العملات!
-                            </p>
-                            <div class="flex flex-wrap items-center justify-center gap-4 pt-4">
-                                <button onclick="startGame('احفظ المكان (Memory Grid)')" class="px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 font-black text-lg rounded-2xl shadow-neon flex items-center gap-3 transition transform hover:-translate-y-1 text-white">
-                                    <i class="fa-solid fa-play"></i> العب الآن
-                                </button>
-                                <button onclick="window.router.navigate('games')" class="px-8 py-4 bg-white/5 hover:bg-white/10 border border-white/10 font-bold text-lg rounded-2xl flex items-center gap-3 transition">
-                                    <i class="fa-solid fa-gamepad text-indigo-400"></i> كل الألعاب
-                                </button>
-                            </div>
+            let arena = document.getElementById('arena-box');
+            arena.innerHTML = `
+                <div class="space-y-4">
+                    <div class="grid grid-cols-4 gap-2 bg-slate-950 p-3 rounded-2xl border border-slate-800 items-center">
+                        <div class="text-center">
+                            <div class="text-[10px] text-slate-400 font-bold">المستوى</div>
+                            <div id="timing-level" class="text-base font-black text-blue-400">1</div>
+                        </div>
+                        <div class="text-center border-x border-slate-800">
+                            <div class="text-[10px] text-slate-400 font-bold">القلوب</div>
+                            <div id="timing-lives" class="text-base font-black text-rose-500">❤️❤️❤️</div>
+                        </div>
+                        <div class="text-center border-x border-slate-800">
+                            <div class="text-[10px] text-slate-400 font-bold">النقاط</div>
+                            <div id="timing-score" class="text-base font-black text-emerald-400">0</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-[10px] text-slate-400 font-bold">Combo</div>
+                            <div id="timing-combo" class="text-base font-black text-amber-400">×0</div>
                         </div>
                     </div>
 
-                    <div class="space-y-6">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <h3 class="text-2xl font-black flex items-center gap-2"><i class="fa-solid fa-gamepad text-indigo-400"></i> ألعاب PIXPLAY</h3>
-                                <p class="text-sm text-gray-400">اختر تحديك وانطلق!</p>
-                            </div>
-                            <button onclick="window.router.navigate('games')" class="text-sm font-bold text-indigo-400 hover:underline flex items-center gap-1">
-                                عرض الكل <i class="fa-solid fa-arrow-left"></i>
-                            </button>
+                    <div class="relative h-14 flex items-center justify-center">
+                        <div id="timing-feedback" class="text-xl font-black opacity-0 transition duration-200"></div>
+                    </div>
+
+                    <div id="timing-bar-container" class="relative w-full h-20 bg-slate-950 border-2 border-slate-800 rounded-3xl overflow-hidden shadow-xl cursor-pointer" onclick="handleTimingClick()" ontouchstart="handleTimingClick()">
+                        <div id="timing-target-zone" class="absolute top-0 bottom-0 bg-emerald-500/30 border-x-2 border-emerald-400/80 flex items-center justify-center">
+                            <div class="w-1.5 h-6 bg-emerald-400 rounded-full opacity-60"></div>
                         </div>
-                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                            ${appState.games.map(game => `
-                                <div class="bg-pixCard/90 backdrop-blur-md border border-white/10 hover:border-indigo-500/50 rounded-3xl p-6 transition-all duration-300 hover:-translate-y-2 group shadow-xl flex flex-col justify-between">
-                                    <div class="space-y-4">
-                                        <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr ${game.color} flex items-center justify-center text-3xl shadow-lg group-hover:scale-110 transition duration-300">
-                                            ${game.icon}
-                                        </div>
-                                        <div>
-                                            <span class="text-xs font-bold text-indigo-400 uppercase tracking-wider">${game.tag}</span>
-                                            <h4 class="text-xl font-black mt-1 text-white">${game.name}</h4>
-                                            <p class="text-sm text-gray-400 mt-2 line-clamp-2">${game.desc}</p>
-                                        </div>
-                                    </div>
-                                    <div class="pt-6 mt-4 border-t border-white/5 flex items-center justify-between">
-                                        <div class="text-xs">
-                                            <span class="text-gray-500 block">أفضل نتيجة</span>
-                                            <span class="font-bold text-amber-400 text-sm">${appState.highScores[game.name] !== undefined ? appState.highScores[game.name] : '0'}</span>
-                                        </div>
-                                        <button onclick="startGame('${game.name}')" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-neon transition flex items-center gap-2">
-                                            العب الآن <i class="fa-solid fa-play text-xs"></i>
-                                        </button>
-                                    </div>
-                                </div>
+                        <div id="timing-pointer" class="absolute top-0 bottom-0 w-3 transform -translate-x-1/2 flex items-center justify-center">
+                            <div class="w-full h-full bg-rose-500 rounded-full shadow-[0_0_15px_rgba(244,63,94,0.8)]"></div>
+                        </div>
+                    </div>
+
+                    <p class="text-slate-400 text-xs sm:text-sm font-medium pt-2">
+                        اضغط عندما يكون المؤشر داخل المنطقة الخضراء! تمتلك 3 محاولات (قلوب). اللعبة مستمرة بلا حدود وتزداد سرعة تدريجياً.
+                    </p>
+                    <button class="btn w-full justify-center mt-2" onclick="handleTimingClick()">🎯 اضغط الآن!</button>
+                </div>
+            `;
+
+            setupNewTimingRound();
+            timingGameLoop();
+        }
+
+        function setupNewTimingRound() {
+            timingGameData.pointerPos = 5;
+            timingGameData.direction = 1;
+            
+            // جعل السرعة تبدأ بطيئة جداً (1.2) وتتضاعف تدريجياً مع كل مستوى بلا حدود إجبارية
+            timingGameData.pointerSpeed = Math.min(1.2 + (timingGameData.level * 0.22), 8.5);
+            
+            // تصغير مساحة الهدف تدريجياً مع تقدم المستويات لزيادة التحدي
+            timingGameData.targetWidth = Math.max(10, 38 - (timingGameData.level * 1.0));
+            timingGameData.targetStart = Math.floor(Math.random() * (75 - timingGameData.targetWidth)) + 10;
+
+            let zone = document.getElementById('timing-target-zone');
+            if (zone) {
+                zone.style.left = timingGameData.targetStart + '%';
+                zone.style.width = timingGameData.targetWidth + '%';
+            }
+        }
+
+        function timingGameLoop() {
+            if (!timingGameData.isPlaying) return;
+
+            timingGameData.pointerPos += timingGameData.pointerSpeed * timingGameData.direction;
+            if (timingGameData.pointerPos >= 98 || timingGameData.pointerPos <= 2) {
+                timingGameData.direction *= -1;
+            }
+
+            let pointerEl = document.getElementById('timing-pointer');
+            if (pointerEl) {
+                pointerEl.style.left = timingGameData.pointerPos + '%';
+            }
+
+            timingGameData.animFrameId = requestAnimationFrame(timingGameLoop);
+        }
+
+        function stopTimingGameLoop() {
+            timingGameData.isPlaying = false;
+            if (timingGameData.animFrameId) cancelAnimationFrame(timingGameData.animFrameId);
+        }
+
+        function handleTimingClick() {
+            if (!timingGameData.isPlaying) return;
+
+            let pos = timingGameData.pointerPos;
+            let start = timingGameData.targetStart;
+            let end = start + timingGameData.targetWidth;
+            let center = start + (timingGameData.targetWidth / 2);
+            let distanceToCenter = Math.abs(pos - center);
+
+            let feedbackEl = document.getElementById('timing-feedback');
+
+            if (pos >= start && pos <= end) {
+                // Success
+                let isPerfect = distanceToCenter <= (timingGameData.targetWidth * 0.2);
+                playSound('success');
+
+                timingGameData.combo++;
+                if (timingGameData.combo > timingGameData.maxCombo) timingGameData.maxCombo = timingGameData.combo;
+
+                let points = isPerfect ? 25 * timingGameData.combo : 10 * timingGameData.combo;
+                timingGameData.score += points;
+                timingGameData.level++;
+
+                if (feedbackEl) {
+                    feedbackEl.innerText = isPerfect ? '🔥 PEREFECT!' : '✨ SUCCESS!';
+                    feedbackEl.className = isPerfect ? 'text-xl font-black text-amber-400 pop' : 'text-xl font-black text-emerald-400 pop';
+                    feedbackEl.style.opacity = '1';
+                    setTimeout(() => { feedbackEl.style.opacity = '0'; }, 600);
+                }
+
+                document.getElementById('timing-score').innerText = timingGameData.score;
+                document.getElementById('timing-level').innerText = timingGameData.level;
+                document.getElementById('timing-combo').innerText = '×' + timingGameData.combo;
+
+                setupNewTimingRound();
+            } else {
+                // Missed (Loss of Heart)
+                playSound('error');
+                timingGameData.combo = 0;
+                timingGameData.lives--;
+
+                document.getElementById('timing-combo').innerText = '×0';
+                let livesEl = document.getElementById('timing-lives');
+                if (livesEl) livesEl.innerText = '❤️'.repeat(Math.max(0, timingGameData.lives));
+
+                if (feedbackEl) {
+                    feedbackEl.innerText = '❌ OUT!';
+                    feedbackEl.className = 'text-xl font-black text-rose-500 pop';
+                    feedbackEl.style.opacity = '1';
+                    setTimeout(() => { feedbackEl.style.opacity = '0'; }, 600);
+                }
+
+                let barContainer = document.getElementById('timing-bar-container');
+                if (barContainer) {
+                    barContainer.classList.add('shake');
+                    setTimeout(() => barContainer.classList.remove('shake'), 400);
+                }
+
+                if (timingGameData.lives <= 0) {
+                    endTimingGame();
+                    return;
+                }
+
+                setupNewTimingRound();
+            }
+        }
+
+        function endTimingGame() {
+            stopTimingGameLoop();
+            playerData.gamesPlayed++;
+            let earnedCoins = Math.floor(timingGameData.score / 4) + 20;
+            playerData.coins += earnedCoins;
+            addXP(Math.floor(timingGameData.score / 2));
+
+            if (timingGameData.score > playerData.bestScores.timing) {
+                playerData.bestScores.timing = timingGameData.score;
+            }
+            saveGame();
+
+            let arena = document.getElementById('arena-box');
+            arena.innerHTML = `
+                <div class="space-y-4 py-4">
+                    <h2 class="text-2xl font-black text-amber-400">🚦 انتهت لعبة التوقيت</h2>
+                    <p class="text-slate-400 text-sm">لقد نفدت كل محاولاتك (القلوب الثلاثة)! أداء رائع.</p>
+                    <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2 text-right">
+                        <div class="flex justify-between"><span>النقاط الكلية:</span><span class="font-black text-amber-400">${timingGameData.score}</span></div>
+                        <div class="flex justify-between"><span>المستوى الأخير:</span><span class="font-black text-blue-400">${timingGameData.level}</span></div>
+                        <div class="flex justify-between"><span>أعلى Combo:</span><span class="font-black text-purple-400">×${timingGameData.maxCombo}</span></div>
+                        <div class="flex justify-between"><span>العملات المكتسبة:</span><span class="font-black text-amber-300">+${earnedCoins} 🪙</span></div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="btn flex-1 justify-center" onclick="startTimingGame()"><i class="fa-solid fa-rotate-right"></i> العب مجدداً</button>
+                        <button class="btn btn-secondary flex-1 justify-center" onclick="switchSection('games')">القائمة</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- GAME 4: احفظ المكان (Memory Grid Game) ---
+        let memoryGameData = {
+            level: 1,
+            score: 0,
+            lives: 3,
+            gridSize: 3,
+            targetCount: 3,
+            targetIndices: [],
+            playerSelections: [],
+            isShowing: false,
+            combo: 0,
+            maxCombo: 0
+        };
+
+        function startMemoryGame() {
+            stopTimingGameLoop();
+            initAudio();
+            switchSection('play-arena');
+            memoryGameData.level = 1;
+            memoryGameData.score = 0;
+            memoryGameData.lives = 3;
+            memoryGameData.combo = 0;
+            memoryGameData.maxCombo = 0;
+            setupMemoryLevel();
+        }
+
+        function setupMemoryLevel() {
+            let arena = document.getElementById('arena-box');
+            
+            if (memoryGameData.level <= 3) {
+                memoryGameData.gridSize = 3;
+                memoryGameData.targetCount = Math.min(3 + Math.floor(memoryGameData.level / 2), 5);
+            } else if (memoryGameData.level <= 7) {
+                memoryGameData.gridSize = 4;
+                memoryGameData.targetCount = Math.min(4 + Math.floor((memoryGameData.level - 3) / 2), 8);
+            } else {
+                memoryGameData.gridSize = 5;
+                memoryGameData.targetCount = Math.min(6 + Math.floor((memoryGameData.level - 7) / 2), 12);
+            }
+
+            memoryGameData.targetIndices = [];
+            memoryGameData.playerSelections = [];
+            memoryGameData.isShowing = true;
+
+            let totalCells = memoryGameData.gridSize * memoryGameData.gridSize;
+            while (memoryGameData.targetIndices.length < memoryGameData.targetCount) {
+                let r = Math.floor(Math.random() * totalCells);
+                if (!memoryGameData.targetIndices.includes(r)) {
+                    memoryGameData.targetIndices.push(r);
+                }
+            }
+
+            arena.innerHTML = `
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center bg-slate-950 p-3 rounded-2xl border border-slate-800">
+                        <div class="flex items-center gap-2">
+                            <button class="btn btn-secondary text-xs" onclick="switchSection('games')">❌ خروج</button>
+                            <span class="text-indigo-400 font-bold text-sm">المستوى <span id="mem-level">${memoryGameData.level}</span></span>
+                        </div>
+                        <div class="text-rose-400 font-bold text-sm" id="mem-lives">❤️❤️❤️</div>
+                        <div class="text-amber-400 font-bold text-sm">النقاط: <span id="mem-score">${memoryGameData.score}</span></div>
+                    </div>
+                    <div class="bg-indigo-950/40 p-2.5 rounded-xl border border-indigo-500/30 text-indigo-200 font-semibold text-xs" id="mem-banner">
+                        👀 احفظ الأماكن المضيئة بدقة...
+                    </div>
+                    <div class="flex justify-center items-center my-4">
+                        <div id="memory-grid" class="grid gap-2 p-3 bg-slate-950/70 border border-slate-800 rounded-2xl shadow-xl max-w-[320px] w-full aspect-square" style="grid-template-columns: repeat(${memoryGameData.gridSize}, minmax(0, 1fr));">
+                            ${Array.from({length: totalCells}).map((_, i) => `
+                                <div id="cell-${i}" onclick="handleMemoryClick(${i})" class="bg-slate-800 border border-slate-700/80 rounded-xl transition duration-200 cursor-pointer flex items-center justify-center text-lg font-black text-white hover:bg-slate-700"></div>
                             `).join('')}
                         </div>
                     </div>
                 </div>
             `;
-        }
 
-        function renderGamesPage() {
-            return `
-                <div class="space-y-8 py-6">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                        <div>
-                            <h2 class="text-3xl font-black flex items-center gap-3"><i class="fa-solid fa-gamepad text-indigo-400"></i> جميع الألعاب</h2>
-                            <p class="text-gray-400 text-sm mt-1">تصفح مكتبة الألعاب الكاملة وتحدَّ أصدقاءك.</p>
-                        </div>
-                    </div>
-
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-                        ${appState.games.map(game => `
-                            <div class="bg-pixCard/90 backdrop-blur-md border border-white/10 hover:border-indigo-500/50 rounded-3xl p-6 transition-all duration-300 hover:-translate-y-2 group shadow-xl flex flex-col justify-between">
-                                <div class="space-y-4">
-                                    <div class="w-16 h-16 rounded-2xl bg-gradient-to-tr ${game.color} flex items-center justify-center text-3xl shadow-lg group-hover:scale-110 transition duration-300">
-                                        ${game.icon}
-                                    </div>
-                                    <div>
-                                        <span class="text-xs font-bold text-indigo-400 uppercase tracking-wider">${game.tag}</span>
-                                        <h4 class="text-xl font-black mt-1 text-white">${game.name}</h4>
-                                        <p class="text-sm text-gray-400 mt-2 line-clamp-2">${game.desc}</p>
-                                    </div>
-                                </div>
-                                <div class="pt-6 mt-4 border-t border-white/5 flex items-center justify-between">
-                                    <div class="text-xs">
-                                        <span class="text-gray-500 block">مرات اللعب</span>
-                                        <span class="font-bold text-gray-300 text-sm">${game.playsCount} مرة</span>
-                                    </div>
-                                    <button onclick="startGame('${game.name}')" class="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold rounded-xl shadow-neon transition flex items-center gap-2">
-                                        العب الآن <i class="fa-solid fa-play text-xs"></i>
-                                    </button>
-                                </div>
-                            </div>
-                        `).join('')}
-                    </div>
-                </div>
-            `;
-        }
-
-        function renderAchievementsPage() {
-            return `
-                <div class="space-y-8 py-6">
-                    <div>
-                        <h2 class="text-3xl font-black flex items-center gap-3"><i class="fa-solid fa-trophy text-amber-400"></i> الإنجازات</h2>
-                        <p class="text-gray-400 text-sm mt-1">أنجز المهام والتحديات لتربح عملات PIX والشارات النادرة.</p>
-                    </div>
-                    <div class="bg-pixCard/90 border border-white/10 rounded-3xl p-8 text-center space-y-4">
-                        <div class="text-4xl">🏆</div>
-                        <h3 class="text-xl font-bold">جميع إنجازات المنصة مفعلة!</h3>
-                        <p class="text-gray-400 text-sm">استمر في اللعب لتحقيق المزيد من النقاط القياسية عبر ألعاب المنصة.</p>
-                    </div>
-                </div>
-            `;
-        }
-
-        function renderStorePage() {
-            return `
-                <div class="space-y-8 py-6">
-                    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
-                        <div>
-                            <h2 class="text-3xl font-black flex items-center gap-3"><i class="fa-solid fa-store text-indigo-400"></i> متجر PIXPLAY</h2>
-                            <p class="text-gray-400 text-sm mt-1">استخدم عملاتك الموحدة لشراء مظاهر وثيمات مخصصة.</p>
-                        </div>
-                        <div class="flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 px-4 py-2 rounded-2xl">
-                            <span>🪙 رصيدك:</span>
-                            <span class="font-black text-amber-300">${appState.coins.toLocaleString()} PIX</span>
-                        </div>
-                    </div>
-                    <div class="bg-pixCard/90 border border-white/10 rounded-3xl p-8 text-center space-y-4">
-                        <div class="text-4xl">🛍️</div>
-                        <h3 class="text-xl font-bold">المتجر مفتوح ومدمج بالكامل</h3>
-                        <p class="text-gray-400 text-sm">يمكنك شراء الثيمات والأشكال الخاصة من داخل واجهة الألعاب المباشرة.</p>
-                    </div>
-                </div>
-            `;
-        }
-
-        function renderDailyPage() {
-            const lastClaim = parseInt(localStorage.getItem('pixplay_last_claim') || '0');
-            const now = Date.now();
-            const cooldownTime = 24 * 60 * 60 * 1000;
-            const timeDiff = now - lastClaim;
-            const canClaim = timeDiff >= cooldownTime;
-            const timeLeft = canClaim ? 0 : cooldownTime - timeDiff;
-
-            return `
-                <div class="space-y-8 py-6 max-w-4xl mx-auto">
-                    <div class="text-center space-y-3">
-                        <div class="inline-flex items-center gap-2 bg-amber-500/10 border border-amber-500/30 px-4 py-1.5 rounded-full text-amber-300 font-bold text-sm">
-                            <i class="fa-solid fa-gift"></i> المكافأة اليومية
-                        </div>
-                        <h2 class="text-3xl font-black">سلسلة الدخول اليومي</h2>
-                    </div>
-                    <div class="bg-pixCard/90 border border-white/10 rounded-3xl p-8 text-center space-y-6">
-                        <h3 class="text-2xl font-black">🔥 سلسلة الدخول: ${appState.streak} أيام متتالية</h3>
-                        <p class="text-gray-400 text-sm">احصل على 350 عملة يومياً عند زيارتك للمنصة!</p>
-                        
-                        <div id="daily-btn-container">
-                            ${canClaim ? `
-                                <button onclick="claimDailyReward()" class="px-8 py-4 bg-gradient-to-r from-amber-500 to-yellow-600 hover:from-amber-400 hover:to-yellow-500 text-pixDark font-black text-lg rounded-2xl shadow-gold transition transform hover:-translate-y-1">
-                                    استلام مكافأة اليوم (350 PIX) 🪙
-                                </button>
-                            ` : `
-                                <div class="space-y-3">
-                                    <button disabled class="px-8 py-4 bg-gray-700/50 text-gray-400 font-black text-lg rounded-2xl cursor-not-allowed opacity-70 border border-white/5">
-                                        تم الاستلام بنجاح ⏳
-                                    </button>
-                                    <p id="daily-countdown" class="text-amber-400 font-bold text-sm" data-time="${timeLeft}">
-                                        متاحة بعد: جاري الحساب...
-                                    </p>
-                                </div>
-                            `}
-                        </div>
-                    </div>
-                </div>
-            `;
-        }
-
-        function claimDailyReward() {
-            const now = Date.now();
-            localStorage.setItem('pixplay_last_claim', now.toString());
-            appState.coins += 350;
-            appState.streak++;
-            saveAppState();
-            showToast('تم استلام مكافأة 350 عملة بنجاح!', 'gold');
-            if (window.router.currentView === 'daily') {
-                window.router.render();
-            }
-        }
-
-        setInterval(() => {
-            if (window.router.currentView === 'daily') {
-                const countdownEl = document.getElementById('daily-countdown');
-                if (countdownEl) {
-                    const lastClaim = parseInt(localStorage.getItem('pixplay_last_claim') || '0');
-                    const cooldownTime = 24 * 60 * 60 * 1000;
-                    const timeLeft = cooldownTime - (Date.now() - lastClaim);
-                    
-                    if (timeLeft <= 0) {
-                        window.router.render();
-                    } else {
-                        const hours = Math.floor(timeLeft / (1000 * 60 * 60));
-                        const minutes = Math.floor((timeLeft % (1000 * 60 * 60)) / (1000 * 60));
-                        const seconds = Math.floor((timeLeft % (1000 * 60)) / 1000);
-                        countdownEl.textContent = `متاحة بعد: ${hours}س ${minutes}د ${seconds}ث`;
+            setTimeout(() => {
+                memoryGameData.targetIndices.forEach(idx => {
+                    let cell = document.getElementById(`cell-${idx}`);
+                    if (cell) {
+                        cell.style.background = '#6366f1';
+                        cell.style.borderColor = '#818cf8';
+                        cell.style.boxShadow = '0 0 15px rgba(99, 102, 241, 0.8)';
                     }
+                });
+            }, 300);
+
+            let showTime = Math.max(1200, 2500 - (memoryGameData.level * 100));
+            setTimeout(() => {
+                memoryGameData.targetIndices.forEach(idx => {
+                    let cell = document.getElementById(`cell-${idx}`);
+                    if (cell) {
+                        cell.style.background = '';
+                        cell.style.borderColor = '';
+                        cell.style.boxShadow = '';
+                    }
+                });
+                memoryGameData.isShowing = false;
+                let banner = document.getElementById('mem-banner');
+                if (banner) banner.innerText = '👆 دورك! اضغط على الأماكن الصحيحة';
+            }, showTime);
+        }
+
+        function handleMemoryClick(idx) {
+            if (memoryGameData.isShowing) return;
+            let cell = document.getElementById(`cell-${idx}`);
+            if (!cell || memoryGameData.playerSelections.includes(idx)) return;
+
+            if (memoryGameData.targetIndices.includes(idx)) {
+                playSound('success');
+                memoryGameData.playerSelections.push(idx);
+                cell.style.background = '#10b981';
+                cell.style.borderColor = '#34d399';
+                cell.style.boxShadow = '0 0 15px rgba(16, 185, 129, 0.8)';
+
+                if (memoryGameData.playerSelections.length === memoryGameData.targetIndices.length) {
+                    memoryGameData.combo++;
+                    if (memoryGameData.combo > memoryGameData.maxCombo) memoryGameData.maxCombo = memoryGameData.combo;
+                    memoryGameData.score += memoryGameData.level * 15 * memoryGameData.combo;
+                    memoryGameData.level++;
+
+                    let banner = document.getElementById('mem-banner');
+                    if (banner) banner.innerText = '🎉 رائع! المستوى التالي قادم...';
+
+                    setTimeout(setupMemoryLevel, 800);
+                }
+            } else {
+                playSound('error');
+                memoryGameData.combo = 0;
+                memoryGameData.lives--;
+                cell.style.background = '#ef4444';
+                cell.style.borderColor = '#f87171';
+                cell.style.boxShadow = '0 0 15px rgba(239, 68, 68, 0.8)';
+
+                let livesEl = document.getElementById('mem-lives');
+                if (livesEl) livesEl.innerText = '❤️'.repeat(Math.max(0, memoryGameData.lives));
+
+                document.getElementById('memory-grid').classList.add('shake');
+                setTimeout(() => document.getElementById('memory-grid').classList.remove('shake'), 400);
+
+                if (memoryGameData.lives <= 0) {
+                    endMemoryGame();
                 }
             }
-        }, 1000);
-
-        function startGame(gameName) {
-            window.router.navigate('gameplay', gameName);
         }
 
-        function renderGameplayScreen(gameName) {
-            if (gameName === 'اضغط بالوقت المناسب') {
-                return renderTimingChallengeAppHTML();
+        function endMemoryGame() {
+            playerData.gamesPlayed++;
+            let earnedCoins = Math.floor(memoryGameData.score / 5) + 20;
+            playerData.coins += earnedCoins;
+            addXP(Math.floor(memoryGameData.score / 2));
+
+            if (memoryGameData.score > playerData.bestScores.memory) {
+                playerData.bestScores.memory = memoryGameData.score;
             }
-            if (gameName === 'اضغط أو تخسر (TIX)') {
-                return renderTixGameAppHTML();
-            }
-            if (gameName === 'احفظ المكان (Memory Grid)') {
-                return renderMemoryGridUltimateHTML();
-            }
-            if (gameName === 'WHERE?') {
-                return renderWhereUltimateHTML();
-            }
-            return `
-                <div class="max-w-3xl mx-auto space-y-6 py-6">
-                    <div class="bg-pixCard/90 border border-white/10 rounded-2xl p-4 flex items-center justify-between shadow-lg">
-                        <div class="flex items-center gap-3">
-                            <button onclick="window.router.navigate('games')" class="w-10 h-10 rounded-xl bg-white/5 hover:bg-white/10 flex items-center justify-center text-gray-300">
-                                <i class="fa-solid fa-arrow-right"></i>
-                            </button>
-                            <h3 class="font-black text-lg text-white">${gameName}</h3>
-                        </div>
+            saveGame();
+
+            let arena = document.getElementById('arena-box');
+            arena.innerHTML = `
+                <div class="space-y-4 py-4">
+                    <h2 class="text-2xl font-black text-amber-400">🧠 انتهت لعبة احفظ المكان</h2>
+                    <p class="text-slate-400 text-sm">أداء ذاكرة ممتاز!</p>
+                    <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2 text-right">
+                        <div class="flex justify-between"><span>النقاط الكلية:</span><span class="font-black text-amber-400">${memoryGameData.score}</span></div>
+                        <div class="flex justify-between"><span>المستوى الأخير:</span><span class="font-black text-indigo-400">${memoryGameData.level}</span></div>
+                        <div class="flex justify-between"><span>أعلى Combo:</span><span class="font-black text-purple-400">×${memoryGameData.maxCombo}</span></div>
+                        <div class="flex justify-between"><span>العملات المكتسبة:</span><span class="font-black text-amber-300">+${earnedCoins} 🪙</span></div>
                     </div>
-                    <div class="bg-pixCard/90 border border-white/10 rounded-3xl p-12 text-center space-y-4">
-                        <div class="text-5xl">🎮</div>
-                        <h3 class="text-2xl font-black">قيد تطوير اللعبة التفاعلية</h3>
-                        <button onclick="finishGameSession('${gameName}', 150, 5, 50)" class="px-6 py-3 bg-indigo-600 font-bold rounded-xl shadow-neon">إنهاء الجولة وكسب العملات</button>
+                    <div class="flex gap-2">
+                        <button class="btn flex-1 justify-center" onclick="startMemoryGame()"><i class="fa-solid fa-rotate-right"></i> العب مجدداً</button>
+                        <button class="btn btn-secondary flex-1 justify-center" onclick="switchSection('games')">القائمة</button>
                     </div>
                 </div>
             `;
         }
 
-        // --- TIX GAME APP IMPLEMENTATION ---
-        function renderTixGameAppHTML() {
-            setTimeout(() => {
-                initTixGame();
-            }, 60);
-
-            return `
-                <div class="max-w-xl mx-auto w-full space-y-4 py-2">
-                    <div class="flex justify-between items-center py-2 px-4 bg-slate-900/60 backdrop-blur-md rounded-2xl border border-slate-800/80 shadow-lg">
-                        <div class="flex items-center space-x-3 space-x-reverse">
-                            <span class="text-2xl">⚡</span>
-                            <h1 class="font-black text-base text-white">اضغط أو تخسر (TIX)</h1>
-                        </div>
-                        <button onclick="window.router.navigate('games')" class="py-1.5 px-3 bg-slate-800 text-slate-300 font-bold rounded-xl text-xs">الألعاب</button>
-                    </div>
-
-                    <div id="tix-game-arena" class="w-full flex flex-col items-center justify-between bg-slate-900/80 border border-slate-800 p-6 rounded-3xl shadow-xl space-y-6">
-                        <div class="w-full grid grid-cols-3 gap-3 bg-slate-950/80 border border-slate-800 p-3 rounded-2xl">
-                            <div class="text-center">
-                                <div class="text-xs text-slate-400">النقاط</div>
-                                <div id="tix-hud-score" class="text-lg font-black text-emerald-400">0</div>
-                            </div>
-                            <div class="text-center border-x border-slate-800">
-                                <div class="text-xs text-slate-400">الوقت</div>
-                                <div id="tix-hud-time" class="text-lg font-black text-amber-400">10s</div>
-                            </div>
-                            <div class="text-center">
-                                <div class="text-xs text-slate-400">المطلوب</div>
-                                <div id="tix-hud-target" class="text-sm font-black text-purple-400">أحمر</div>
-                            </div>
-                        </div>
-
-                        <div id="tix-prompt-box" class="w-full py-8 text-center bg-slate-950/90 rounded-2xl border border-slate-800 text-2xl font-black text-white shadow-inner">
-                            اختر اللون الصحيح!
-                        </div>
-
-                        <div class="grid grid-cols-2 gap-4 w-full">
-                            <button onclick="tixChoose('red')" class="py-6 bg-rose-600 hover:bg-rose-500 text-white font-extrabold rounded-2xl shadow-lg border border-rose-400/40 text-lg transition active:scale-95">🔴 أحمر</button>
-                            <button onclick="tixChoose('blue')" class="py-6 bg-blue-600 hover:bg-blue-500 text-white font-extrabold rounded-2xl shadow-lg border border-blue-400/40 text-lg transition active:scale-95">🔵 أزرق</button>
-                            <button onclick="tixChoose('green')" class="py-6 bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold rounded-2xl shadow-lg border border-emerald-400/40 text-lg transition active:scale-95">🟢 أخضر</button>
-                            <button onclick="tixChoose('yellow')" class="py-6 bg-amber-600 hover:bg-amber-500 text-white font-extrabold rounded-2xl shadow-lg border border-amber-400/40 text-lg transition active:scale-95">🟡 أصفر</button>
-                        </div>
-                    </div>
-
-                    <div id="tix-gameover" class="w-full flex-col items-center text-center space-y-4 hidden bg-slate-900/80 border border-slate-800 p-6 rounded-3xl shadow-xl">
-                        <div class="text-4xl">💥</div>
-                        <div>
-                            <h3 class="text-2xl font-black text-rose-400">انتهت الجولة!</h3>
-                            <p class="text-xs text-slate-400 mt-1">انتهى الوقت أو حدث خطأ.</p>
-                        </div>
-                        <div class="w-full bg-slate-950/80 p-4 rounded-2xl border border-slate-800 space-y-2 text-sm">
-                            <div class="flex justify-between">
-                                <span class="text-slate-400">النقاط النهائية:</span>
-                                <span id="tix-final-score" class="font-black text-emerald-400">0</span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-slate-400">العملات المكتسبة:</span>
-                                <span id="tix-final-coins" class="font-black text-amber-300">+0 🪙</span>
-                            </div>
-                        </div>
-                        <div class="flex gap-2 w-full">
-                            <button onclick="initTixGame()" class="flex-1 py-3 bg-indigo-600 hover:bg-indigo-500 text-white font-black rounded-xl text-sm transition">🔄 العب مجدداً</button>
-                            <button onclick="window.router.navigate('games')" class="flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-sm transition">🏠 القائمة</button>
-                        </div>
-                    </div>
-                </div>
-            `;
-        }
-
-        let tixState = {
+        // --- GAME 1: لا تفوّت الهدف (Target Clicker Game) ---
+        let targetGameData = {
+            mode: 'classic',
             score: 0,
-            timeLeft: 12,
-            currentRequiredColor: 'red',
+            hits: 0,
+            perfects: 0,
+            combo: 0,
+            maxCombo: 0,
+            hearts: 3,
+            timer: 30,
             timerInterval: null,
-            isPlaying: false,
-            coinsEarned: 0
+            spawnTimeout: null
         };
 
-        const tixColors = [
-            { id: 'red', name: 'أحمر', class: 'text-rose-400' },
-            { id: 'blue', name: 'أزرق', class: 'text-blue-400' },
-            { id: 'green', name: 'أخضر', class: 'text-emerald-400' },
-            { id: 'yellow', name: 'أصفر', class: 'text-amber-400' }
-        ];
+        function startTargetGameMenu() {
+            stopTimingGameLoop();
+            initAudio();
+            switchSection('play-arena');
+            let arena = document.getElementById('arena-box');
+            arena.innerHTML = `
+                <div class="space-y-6 py-4">
+                    <div class="text-5xl">🎯</div>
+                    <h2 class="text-2xl font-black text-white">لا تفوّت الهدف</h2>
+                    <p class="text-slate-400 text-sm">اختر نمط اللعب المناسب لتحدي سرعتك ودقتك:</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <button class="btn justify-center" onclick="launchTargetGame('classic')">🟢 كلاسيكي</button>
+                        <button class="btn justify-center" style="background: #0284c7;" onclick="launchTargetGame('speed')">⚡ سرعة (30ث)</button>
+                        <button class="btn justify-center" style="background: #e11d48;" onclick="launchTargetGame('survival')">💥 بقاء (3 قلوب)</button>
+                    </div>
+                </div>
+            `;
+        }
 
-        function initTixGame() {
-            const arena = document.getElementById('tix-game-arena');
-            const go = document.getElementById('tix-gameover');
-            if (arena) arena.classList.remove('hidden');
-            if (go) go.classList.add('hidden');
+        function launchTargetGame(mode) {
+            playSound('click');
+            targetGameData.mode = mode;
+            targetGameData.score = 0;
+            targetGameData.hits = 0;
+            targetGameData.perfects = 0;
+            targetGameData.combo = 0;
+            targetGameData.maxCombo = 0;
+            targetGameData.hearts = 3;
+            targetGameData.timer = 30;
 
-            tixState = {
-                score: 0,
-                timeLeft: 12,
-                currentRequiredColor: 'red',
-                timerInterval: null,
-                isPlaying: true,
-                coinsEarned: 0
+            let arena = document.getElementById('arena-box');
+            arena.innerHTML = `
+                <div class="flex justify-between items-center mb-4 bg-slate-950 p-3 rounded-2xl border border-slate-800">
+                    <div class="flex items-center gap-3">
+                        <button class="btn btn-secondary text-xs" onclick="switchSection('games')">❌ خروج</button>
+                        ${mode === 'survival' ? `<div id="target-hearts" class="text-red-500 font-bold">❤️❤️❤️</div>` : ''}
+                        ${mode === 'speed' ? `<div class="text-cyan-400 font-bold text-sm">⏱️ <span id="target-timer">30</span>ث</div>` : ''}
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div id="target-combo-badge" class="hidden px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-400 font-bold text-xs">🔥 ×1</div>
+                        <div class="text-indigo-200 font-bold text-sm">النقاط: <span id="target-score" class="text-amber-400 text-base font-black">0</span></div>
+                    </div>
+                </div>
+                <div id="target-playfield" style="position: relative; width: 100%; height: 360px; background: rgba(0,0,0,0.3); border-radius: 16px; border: 1px dashed rgba(255,255,255,0.1); overflow: hidden;"></div>
+            `;
+
+            if (mode === 'speed') {
+                if (targetGameData.timerInterval) clearInterval(targetGameData.timerInterval);
+                targetGameData.timerInterval = setInterval(() => {
+                    targetGameData.timer--;
+                    let timerEl = document.getElementById('target-timer');
+                    if (timerEl) timerEl.innerText = targetGameData.timer;
+                    if (targetGameData.timer <= 0) {
+                        clearInterval(targetGameData.timerInterval);
+                        endTargetGame('نفد الوقت!');
+                    }
+                }, 1000);
+            }
+
+            spawnTargetItem();
+        }
+
+        function spawnTargetItem() {
+            let field = document.getElementById('target-playfield');
+            if (!field) return;
+
+            let icons = ['◉', '🔴', '🔵', '🟣', '⚡', '🔥', '💎', '🌈'];
+            let chosenIcon = icons[Math.floor(Math.random() * icons.length)];
+            let isBomb = targetGameData.mode === 'survival' && Math.random() < 0.25;
+
+            let maxX = field.clientWidth - 70;
+            let maxY = field.clientHeight - 70;
+            let posX = Math.max(10, Math.floor(Math.random() * maxX));
+            let posY = Math.max(10, Math.floor(Math.random() * maxY));
+
+            let itemEl = document.createElement('div');
+            itemEl.style.position = 'absolute';
+            itemEl.style.left = posX + 'px';
+            itemEl.style.top = posY + 'px';
+            itemEl.style.width = '60px';
+            itemEl.style.height = '60px';
+            itemEl.style.display = 'flex';
+            itemEl.style.alignItems = 'center';
+            itemEl.style.justifyContent = 'center';
+            itemEl.style.fontSize = '2rem';
+            itemEl.style.cursor = 'pointer';
+            itemEl.style.borderRadius = '50%';
+            itemEl.style.background = isBomb ? 'rgba(239, 68, 68, 0.3)' : 'rgba(99, 102, 241, 0.3)';
+            itemEl.style.border = isBomb ? '2px solid #ef4444' : '2px solid #6366f1';
+            itemEl.style.boxShadow = isBomb ? '0 0 15px rgba(239,68,68,0.5)' : '0 0 15px rgba(99,102,241,0.5)';
+            itemEl.style.transition = 'transform 0.15s ease';
+            itemEl.className = 'pop';
+            itemEl.innerHTML = isBomb ? '❌' : chosenIcon;
+
+            itemEl.onpointerdown = (e) => {
+                e.stopPropagation();
+                clearTimeout(targetGameData.spawnTimeout);
+                itemEl.remove();
+
+                if (isBomb) {
+                    playSound('error');
+                    targetGameData.combo = 0;
+                    targetGameData.hearts--;
+                    updateTargetHUD();
+                    if (targetGameData.hearts <= 0) {
+                        endTargetGame('خسرت كل القلوب!');
+                        return;
+                    }
+                } else {
+                    playSound('success');
+                    targetGameData.hits++;
+                    targetGameData.combo++;
+                    if (targetGameData.combo > targetGameData.maxCombo) targetGameData.maxCombo = targetGameData.combo;
+                    
+                    let points = 10 * targetGameData.combo;
+                    targetGameData.score += points;
+                    updateTargetHUD();
+                }
+
+                spawnTargetItem();
             };
 
-            nextTixRound();
-            if (tixState.timerInterval) clearInterval(tixState.timerInterval);
-            tixState.timerInterval = setInterval(() => {
-                tixState.timeLeft--;
-                const tEl = document.getElementById('tix-hud-time');
-                if (tEl) tEl.textContent = tixState.timeLeft + 's';
-                if (tixState.timeLeft <= 0) {
-                    endTixGame();
+            field.innerHTML = '';
+            field.appendChild(itemEl);
+
+            let lifetime = Math.max(900, 2200 - (targetGameData.hits * 30));
+            targetGameData.spawnTimeout = setTimeout(() => {
+                if (itemEl.parentNode) {
+                    itemEl.remove();
+                    if (targetGameData.mode === 'survival') {
+                        targetGameData.hearts--;
+                        updateTargetHUD();
+                        if (targetGameData.hearts <= 0) {
+                            endTargetGame('تفويت الهدف!');
+                            return;
+                        }
+                    } else {
+                        targetGameData.combo = 0;
+                        updateTargetHUD();
+                    }
+                    spawnTargetItem();
+                }
+            }, lifetime);
+        }
+
+        function updateTargetHUD() {
+            let scoreEl = document.getElementById('target-score');
+            if (scoreEl) scoreEl.innerText = targetGameData.score;
+
+            let comboBadge = document.getElementById('target-combo-badge');
+            if (comboBadge) {
+                if (targetGameData.combo > 1) {
+                    comboBadge.classList.remove('hidden');
+                    comboBadge.innerText = `🔥 ×${targetGameData.combo}`;
+                } else {
+                    comboBadge.classList.add('hidden');
+                }
+            }
+
+            let heartsEl = document.getElementById('target-hearts');
+            if (heartsEl) {
+                heartsEl.innerText = '❤️'.repeat(Math.max(0, targetGameData.hearts));
+            }
+        }
+
+        function endTargetGame(reason) {
+            if (targetGameData.spawnTimeout) clearTimeout(targetGameData.spawnTimeout);
+            if (targetGameData.timerInterval) clearInterval(targetGameData.timerInterval);
+
+            playerData.gamesPlayed++;
+            let earnedCoins = Math.floor(targetGameData.score / 10) + 5;
+            playerData.coins += earnedCoins;
+            addXP(Math.floor(targetGameData.score / 3));
+
+            if (targetGameData.score > playerData.bestScores.target) {
+                playerData.bestScores.target = targetGameData.score;
+            }
+            saveGame();
+
+            let arena = document.getElementById('arena-box');
+            arena.innerHTML = `
+                <div class="space-y-4 py-6">
+                    <h2 class="text-2xl font-black text-amber-400">🎯 انتهت لعبة الهدف</h2>
+                    <p class="text-slate-400 text-sm">${reason}</p>
+                    <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2 text-right">
+                        <div class="flex justify-between"><span>النقاط النهائية:</span><span class="font-black text-amber-400">${targetGameData.score}</span></div>
+                        <div class="flex justify-between"><span>الأهداف المصابة:</span><span class="font-black text-blue-400">${targetGameData.hits}</span></div>
+                        <div class="flex justify-between"><span>أعلى Combo:</span><span class="font-black text-purple-400">×${targetGameData.maxCombo}</span></div>
+                        <div class="flex justify-between"><span>العملات المكتسبة:</span><span class="font-black text-amber-300">+${earnedCoins} 🪙</span></div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="btn flex-1 justify-center" onclick="startTargetGameMenu()"><i class="fa-solid fa-rotate-right"></i> العب مجدداً</button>
+                        <button class="btn btn-secondary flex-1 justify-center" onclick="switchSection('games')">القائمة</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // --- GAME 2: الترتيب (Sorting Game) ---
+        let sortingGameData = {
+            numbers: [],
+            targetOrder: 'asc',
+            selectedNumbers: [],
+            score: 0,
+            timer: 30,
+            timerInterval: null
+        };
+
+        function startSortingGame() {
+            stopTimingGameLoop();
+            initAudio();
+            switchSection('play-arena');
+            let arena = document.getElementById('arena-box');
+            
+            sortingGameData.score = 0;
+            sortingGameData.timer = 30;
+            
+            renderSortingRound(arena);
+            
+            if (sortingGameData.timerInterval) clearInterval(sortingGameData.timerInterval);
+            sortingGameData.timerInterval = setInterval(() => {
+                sortingGameData.timer--;
+                let timerEl = document.getElementById('sorting-timer');
+                if (timerEl) timerEl.innerText = sortingGameData.timer;
+                
+                if (sortingGameData.timer <= 0) {
+                    clearInterval(sortingGameData.timerInterval);
+                    endSortingGame();
                 }
             }, 1000);
         }
 
-        function nextTixRound() {
-            const rnd = tixColors[Math.floor(Math.random() * tixColors.length)];
-            tixState.currentRequiredColor = rnd.id;
-            const targetEl = document.getElementById('tix-hud-target');
-            if (targetEl) {
-                targetEl.textContent = rnd.name;
-                targetEl.className = `text-sm font-black ${rnd.class}`;
+        function renderSortingRound(arena) {
+            sortingGameData.selectedNumbers = [];
+            sortingGameData.targetOrder = Math.random() > 0.5 ? 'asc' : 'desc';
+            
+            let count = Math.min(4 + Math.floor(sortingGameData.score / 3), 6);
+            let nums = [];
+            while(nums.length < count) {
+                let n = Math.floor(Math.random() * 99) + 1;
+                if(!nums.includes(n)) nums.push(n);
             }
-        }
+            sortingGameData.numbers = [...nums];
+            let shuffled = [...nums].sort(() => Math.random() - 0.5);
 
-        function tixChoose(color) {
-            if (!tixState.isPlaying) return;
-            triggerVibration();
-            if (color === tixState.currentRequiredColor) {
-                tixState.score += 25;
-                tixState.coinsEarned += 5;
-                tixState.timeLeft = Math.min(15, tixState.timeLeft + 2);
-                showToast('صحيح!', 'success');
-                const sEl = document.getElementById('tix-hud-score');
-                if (sEl) sEl.textContent = tixState.score;
-                nextTixRound();
-            } else {
-                showToast('خطأ!', 'error');
-                endTixGame();
-            }
-        }
+            let orderText = sortingGameData.targetOrder === 'asc' ? 'تصاعدياً (من الأصغر للأكبر)' : 'تنازلياً (من الأكبر للأصغر)';
 
-        function endTixGame() {
-            tixState.isPlaying = false;
-            if (tixState.timerInterval) clearInterval(tixState.timerInterval);
-            const arena = document.getElementById('tix-game-arena');
-            const go = document.getElementById('tix-gameover');
-            if (arena) arena.classList.add('hidden');
-            if (go) go.classList.remove('hidden');
-
-            document.getElementById('tix-final-score').textContent = tixState.score;
-            document.getElementById('tix-final-coins').textContent = `+${tixState.coinsEarned} 🪙`;
-
-            appState.coins += tixState.coinsEarned;
-            appState.stats.gamesPlayed++;
-            appState.stats.totalCoinsEarned += tixState.coinsEarned;
-
-            const prevHigh = appState.highScores["اضغط أو تخسر (TIX)"] || 0;
-            if (tixState.score > prevHigh) {
-                appState.highScores["اضغط أو تخسر (TIX)"] = tixState.score;
-            }
-            saveAppState();
-        }
-
-        // --- TIMING CHALLENGE GAME IMPLEMENTATION ---
-        function renderTimingChallengeAppHTML() {
-            setTimeout(() => {
-                initTimingGame();
-            }, 60);
-
-            return `
-                <div class="max-w-xl mx-auto w-full space-y-4 py-2">
-                    <div class="flex justify-between items-center py-2 px-4 bg-slate-900/60 backdrop-blur-md rounded-2xl border border-slate-800/80 shadow-lg">
-                        <div class="flex items-center space-x-3 space-x-reverse">
-                            <span class="text-2xl">🚦</span>
-                            <h1 class="font-black text-base text-white">اضغط بالوقت المناسب</h1>
-                        </div>
-                        <button onclick="window.router.navigate('games')" class="py-1.5 px-3 bg-slate-800 text-slate-300 font-bold rounded-xl text-xs">الألعاب</button>
+            arena.innerHTML = `
+                <div class="space-y-4">
+                    <div class="flex justify-between items-center bg-slate-950 p-4 rounded-2xl border border-slate-800">
+                        <div>النقاط: <span class="font-black text-amber-400 text-xl" id="sorting-score">${sortingGameData.score}</span></div>
+                        <div class="text-indigo-400 font-bold">⏱️ <span id="sorting-timer">${sortingGameData.timer}</span>ث</div>
                     </div>
-
-                    <div id="timing-game-arena" class="w-full flex flex-col items-center justify-between bg-slate-900/80 border border-slate-800 p-6 rounded-3xl shadow-xl space-y-6">
-                        <div class="w-full grid grid-cols-3 gap-3 bg-slate-950/80 border border-slate-800 p-3 rounded-2xl">
-                            <div class="text-center">
-                                <div class="text-xs text-slate-400">المستوى</div>
-                                <div id="timing-hud-level" class="text-lg font-black text-blue-400">1</div>
-                            </div>
-                            <div class="text-center border-x border-slate-800">
-                                <div class="text-xs text-slate-400">النقاط</div>
-                                <div id="timing-hud-score" class="text-lg font-black text-emerald-400">0</div>
-                            </div>
-                            <div class="text-center">
-                                <div class="text-xs text-slate-400">Combo</div>
-                                <div id="timing-hud-combo" class="text-lg font-black text-amber-400">×1</div>
-                            </div>
-                        </div>
-
-                        <div class="relative h-12 flex items-center justify-center w-full">
-                            <div id="timing-feedback" class="text-xl font-black opacity-0 transition-all duration-200"></div>
-                        </div>
-
-                        <div id="timing-bar-container" onclick="triggerTimingAction()" class="relative w-full h-20 bg-slate-950 border-2 border-slate-800 rounded-2xl overflow-hidden shadow-2xl cursor-pointer">
-                            <div id="timing-target-zone" class="absolute top-0 bottom-0 bg-emerald-500/30 border-x-2 border-emerald-400/80 flex items-center justify-center">
-                                <div class="w-1.5 h-5 bg-emerald-400 rounded-full opacity-60"></div>
-                            </div>
-                            <div id="timing-pointer" class="absolute top-0 bottom-0 w-2.5 bg-rose-500 rounded-full shadow-[0_0_15px_rgba(244,63,94,0.8)]"></div>
-                        </div>
-
-                        <button onclick="triggerTimingAction()" class="w-full py-4 bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-lg rounded-2xl shadow-lg border border-emerald-400/30 active:scale-95 transition">
-                            🎯 اضغط هنا!
-                        </button>
+                    <div class="bg-indigo-950/40 p-3 rounded-xl border border-indigo-500/30 text-indigo-200 font-semibold text-sm">
+                        📌 المطلوب رتب الأرقام: <span class="text-amber-300">${orderText}</span>
                     </div>
+                    <div class="flex flex-wrap justify-center gap-3 my-6" id="sorting-pool">
+                        ${shuffled.map((n, idx) => `
+                            <button onclick="selectSortingNum(${n}, this)" class="w-16 h-16 bg-slate-800 hover:bg-slate-700 border-2 border-slate-700 hover:border-indigo-500 text-2xl font-black rounded-2xl text-white transition transform active:scale-95 shadow-lg">
+                                ${n}
+                            </button>
+                        `).join('')}
+                    </div>
+                    <div class="bg-slate-950/60 p-4 rounded-2xl border border-slate-800 min-h-[80px] flex items-center justify-center gap-3" id="sorting-target-box">
+                        <span class="text-slate-500 text-sm">اختر الأرقام بالترتيب الصحيح هنا...</span>
+                    </div>
+                    <button class="btn btn-secondary w-full justify-center" onclick="resetSortingRound()"><i class="fa-solid fa-rotate-right"></i> إعادة تعيين هذه الجولة</button>
+                </div>
+            `;
+        }
 
-                    <div id="timing-gameover" class="w-full flex-col items-center text-center space-y-4 hidden bg-slate-900/80 border border-slate-800 p-6 rounded-3xl shadow-xl">
-                        <div class="text-4xl">💥</div>
-                        <div>
-                            <h3 class="text-2xl font-black text-rose-400">انتهت الجولة!</h3>
-                            <p class="text-xs text-slate-400 mt-1">خطأ في التوقيت أو نفاد الأرواح.</p>
-                        </div>
-                        <div class="w-full bg-slate-950/80 p-4 rounded-2xl border border-slate-800 space-y-2 text-sm">
-                            <div class="flex justify-between">
-                                <span class="text-slate-400">النقاط النهائية:</span>
-                                <span id="timing-final-score" class="font-black text-emerald-400">0</span>
-                            </div>
-                            <div class="flex justify-between">
-                                <span class="text-slate-400">العملات المكتسبة:</span>
-                                <span id="timing-final-coins" class="font-black text-amber-300">+0 🪙</span>
-                            </div>
-                        </div>
-                        <div class="flex gap-2 w-full">
-                            <button onclick="initTimingGame()" class="flex-1 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-black rounded-xl text-sm transition">🔄 العب مجدداً</button>
-                            <button onclick="window.router.navigate('games')" class="flex-1 py-3 bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold rounded-xl text-sm transition">🏠 القائمة</button>
-                        </div>
+        function selectSortingNum(num, btn) {
+            playSound('click');
+            btn.style.opacity = '0.3';
+            btn.style.pointerEvents = 'none';
+            sortingGameData.selectedNumbers.push(num);
+
+            let targetBox = document.getElementById('sorting-target-box');
+            if (sortingGameData.selectedNumbers.length === 1) targetBox.innerHTML = '';
+
+            targetBox.innerHTML += `
+                <div class="w-12 h-12 bg-indigo-600 font-black text-lg rounded-xl flex items-center justify-center text-white pop shadow-md">
+                    ${num}
+                </div>
+            `;
+
+            if (sortingGameData.selectedNumbers.length === sortingGameData.numbers.length) {
+                let expected = [...sortingGameData.numbers].sort((a,b) => sortingGameData.targetOrder === 'asc' ? a - b : b - a);
+                let isCorrect = sortingGameData.selectedNumbers.every((val, index) => val === expected[index]);
+
+                if (isCorrect) {
+                    playSound('success');
+                    sortingGameData.score += sortingGameData.selectedNumbers.length;
+                    sortingGameData.timer += 3;
+                    setTimeout(() => {
+                        let arena = document.getElementById('arena-box');
+                        renderSortingRound(arena);
+                    }, 400);
+                } else {
+                    playSound('error');
+                    document.getElementById('arena-box').classList.add('shake');
+                    setTimeout(() => document.getElementById('arena-box').classList.remove('shake'), 400);
+                    setTimeout(() => {
+                        let arena = document.getElementById('arena-box');
+                        renderSortingRound(arena);
+                    }, 600);
+                }
+            }
+        }
+
+        function resetSortingRound() {
+            playSound('click');
+            let arena = document.getElementById('arena-box');
+            renderSortingRound(arena);
+        }
+
+        function endSortingGame() {
+            if (sortingGameData.timerInterval) clearInterval(sortingGameData.timerInterval);
+            playerData.gamesPlayed++;
+            let earnedCoins = sortingGameData.score * 5 + 15;
+            playerData.coins += earnedCoins;
+            addXP(sortingGameData.score * 3);
+
+            if (sortingGameData.score > playerData.bestScores.sorting) {
+                playerData.bestScores.sorting = sortingGameData.score;
+            }
+            saveGame();
+
+            let arena = document.getElementById('arena-box');
+            arena.innerHTML = `
+                <div class="space-y-4">
+                    <h2 class="text-2xl font-black text-amber-400">🏆 انتهت لعبة الترتيب</h2>
+                    <p class="text-slate-400 text-sm">أداء ممتاز يا قهرمان الترتيب!</p>
+                    <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2 text-right">
+                        <div class="flex justify-between"><span>النقاط الكلية:</span><span class="font-black text-amber-400">${sortingGameData.score}</span></div>
+                        <div class="flex justify-between"><span>العملات المكتسبة:</span><span class="font-black text-amber-300">+${earnedCoins} 🪙</span></div>
+                        <div class="flex justify-between"><span>أفضل نتيجة سابقة:</span><span class="font-black text-blue-400">${playerData.bestScores.sorting}</span></div>
+                    </div>
+                    <div class="flex gap-2">
+                        <button class="btn flex-1 justify-center" onclick="startSortingGame()"><i class="fa-solid fa-rotate-right"></i> العب مجدداً</button>
+                        <button class="btn btn-secondary flex-1 justify-center" onclick="switchSection('games')">القائمة</button>
                     </div>
                 </div>
             `;
         }
 
-        let timingState = {
-            score: 0,
-            level: 1,
-            combo: 1,
-            pointerPos: 0,
-            pointerDir: 1,
-            speed: 1.5,
-            targetWidth: 35,
-            targetLeft: 35,
-            animationId: null,
-            isPlaying: false,
-            coinsEarned: 0
-        };
+        let activePackTimer = null;
+        function updatePackSystemUI() {
+            let now = Date.now();
+            let elapsed = now - playerData.lastPackRefresh;
+            let cooldown = 24 * 60 * 60 * 1000;
 
-        function initTimingGame() {
-            const arena = document.getElementById('timing-game-arena');
-            const go = document.getElementById('timing-gameover');
-            if (arena) arena.classList.remove('hidden');
-            if (go) go.classList.add('hidden');
-
-            timingState = {
-                score: 0,
-                level: 1,
-                combo: 1,
-                pointerPos: 0,
-                pointerDir: 1,
-                speed: 1.5,
-                targetWidth: 35,
-                targetLeft: 35,
-                animationId: null,
-                isPlaying: true,
-                coinsEarned: 0
-            };
-
-            setupTimingTarget();
-            if (timingState.animationId) cancelAnimationFrame(timingState.animationId);
-            timingLoop();
-        }
-
-        function setupTimingTarget() {
-            timingState.targetWidth = Math.max(16, 35 - (timingState.level - 1) * 2);
-            timingState.targetLeft = Math.floor(Math.random() * (100 - timingState.targetWidth - 10)) + 5;
-            const zone = document.getElementById('timing-target-zone');
-            if (zone) {
-                zone.style.left = timingState.targetLeft + '%';
-                zone.style.width = timingState.targetWidth + '%';
-            }
-        }
-
-        function timingLoop() {
-            if (!timingState.isPlaying) return;
-
-            timingState.pointerPos += timingState.speed * timingState.pointerDir;
-            if (timingState.pointerPos >= 100) {
-                timingState.pointerPos = 100;
-                timingState.pointerDir = -1;
-            } else if (timingState.pointerPos <= 0) {
-                timingState.pointerPos = 0;
-                timingState.pointerDir = 1;
+            if (elapsed >= cooldown) {
+                playerData.packsAvailable = 2;
+                playerData.lastPackRefresh = now;
+                saveGame();
             }
 
-            const pointer = document.getElementById('timing-pointer');
-            if (pointer) pointer.style.left = timingState.pointerPos + '%';
+            let countEl = document.getElementById('packs-count-display');
+            if(countEl) countEl.innerText = playerData.packsAvailable;
 
-            timingState.animationId = requestAnimationFrame(timingLoop);
+            let remaining = cooldown - (now - playerData.lastPackRefresh);
+            if (remaining < 0) remaining = 0;
+
+            let hrs = Math.floor(remaining / (1000 * 60 * 60));
+            let mins = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+            let secs = Math.floor((remaining % (1000 * 60)) / 1000);
+
+            let clockEl = document.getElementById('packs-timer-clock');
+            if(clockEl) clockEl.innerText = `${String(hrs).padStart(2,'0')}:${String(mins).padStart(2,'0')}:${String(secs).padStart(2,'0')}`;
         }
 
-        function triggerTimingAction() {
-            if (!timingState.isPlaying) return;
-            triggerVibration();
+        setInterval(updatePackSystemUI, 1000);
 
-            const pos = timingState.pointerPos;
-            const left = timingState.targetLeft;
-            const right = left + timingState.targetWidth;
+        function startPackOpening(tier) {
+            stopTimingGameLoop();
+            if (playerData.packsAvailable <= 0) {
+                showModal("⏳ البكجات منتهية", "لقد استنفدت بكجات اليوم! انتظر حتى تجدد العد التنازلي.");
+                return;
+            }
+            playerData.packsAvailable--;
+            saveGame();
 
-            const feedback = document.getElementById('timing-feedback');
+            playSound('click');
+            switchSection('play-arena');
+            let arena = document.getElementById('arena-box');
 
-            if (pos >= left && pos <= right) {
-                let center = left + timingState.targetWidth / 2;
-                let dist = Math.abs(pos - center);
-                let isPerfect = dist < (timingState.targetWidth / 6);
+            let countdown = 3;
+            arena.innerHTML = `
+                <div class="py-12 space-y-6">
+                    <h3 class="text-xl font-bold text-slate-300">فتح بكج <span class="text-amber-400 uppercase">${tier}</span>...</h3>
+                    <div class="countdown-number" id="pack-countdown">${countdown}</div>
+                    <p class="text-slate-400 text-sm">استعد للحصول على جائزة أسطورية!</p>
+                </div>
+            `;
 
-                let pts = isPerfect ? 50 : 25;
-                let coinAdd = isPerfect ? 15 : 8;
+            let packInterval = setInterval(() => {
+                countdown--;
+                let numEl = document.getElementById('pack-countdown');
+                if (numEl) numEl.innerText = countdown;
 
-                timingState.score += pts * timingState.combo;
-                timingState.coinsEarned += coinAdd;
-                timingState.combo++;
-                timingState.level++;
-                timingState.speed = Math.min(6.5, 1.5 + (timingState.level - 1) * 0.35);
-
-                if (feedback) {
-                    feedback.textContent = isPerfect ? '⭐ PERFECT! ⭐' : '✨ أحسنت!';
-                    feedback.className = `text-xl font-black ${isPerfect ? 'text-amber-400' : 'text-emerald-400'} pop`;
-                    setTimeout(() => { feedback.textContent = ''; }, 700);
+                if (countdown <= 0) {
+                    clearInterval(packInterval);
+                    revealPackReward(tier, arena);
                 }
-
-                showToast(isPerfect ? 'توقيت مثالي!' : 'إجابة صحيحة!', 'success');
-                setupTimingTarget();
-            } else {
-                timingState.isPlaying = false;
-                if (timingState.animationId) cancelAnimationFrame(timingState.animationId);
-
-                if (feedback) {
-                    feedback.textContent = '❌ بعيد عن الهدف!';
-                    feedback.className = 'text-xl font-black text-rose-400 pop';
-                }
-
-                setTimeout(endTimingGame, 500);
-            }
-            updateTimingHud();
+            }, 1000);
         }
 
-        function updateTimingHud() {
-            const l = document.getElementById('timing-hud-level');
-            const s = document.getElementById('timing-hud-score');
-            const c = document.getElementById('timing-hud-combo');
-            if (l) l.textContent = timingState.level;
-            if (s) s.textContent = timingState.score;
-            if (c) c.textContent = '×' + timingState.combo;
-        }
+        function revealPackReward(tier, arena) {
+            playSound('win');
+            let rewardCoins = tier === 'secret' ? 300 : tier === 'admin' ? 150 : 75;
+            let rewardXp = tier === 'secret' ? 100 : tier === 'admin' ? 50 : 25;
 
-        function endTimingGame() {
-            timingState.isPlaying = false;
-            const arena = document.getElementById('timing-game-arena');
-            const go = document.getElementById('timing-gameover');
-            if (arena) arena.classList.add('hidden');
-            if (go) go.classList.remove('hidden');
+            playerData.coins += rewardCoins;
+            addXP(rewardXp);
 
-            document.getElementById('timing-final-score').textContent = timingState.score;
-            document.getElementById('timing-final-coins').textContent = `+${timingState.coinsEarned} 🪙`;
+            let rarityClass = tier === 'secret' ? 'rarity-secret' : tier === 'admin' ? 'rarity-epic' : 'rarity-rare';
+            let tierName = tier === 'secret' ? '🔴 SECRET PACK' : tier === 'admin' ? '🟣 ADMIN PACK' : '🔵 MYTHIC PACK';
 
-            appState.coins += timingState.coinsEarned;
-            appState.stats.gamesPlayed++;
-            appState.stats.totalCoinsEarned += timingState.coinsEarned;
-
-            const prevHigh = appState.highScores["اضغط بالوقت المناسب"] || 0;
-            if (timingState.score > prevHigh) {
-                appState.highScores["اضغط بالوقت المناسب"] = timingState.score;
-            }
-            saveAppState();
-        }
-
-        function renderWhereUltimateHTML() {
-            setTimeout(() => { startWhereGame(); }, 60);
-            return `
-                <div class="max-w-xl mx-auto w-full space-y-4 py-2">
-                    <div class="flex justify-between items-center py-2 px-4 bg-slate-900/60 backdrop-blur-md rounded-2xl border border-slate-800/80 shadow-lg">
-                        <div class="flex items-center space-x-3 space-x-reverse">
-                            <span class="text-2xl">👀</span>
-                            <h1 class="font-black text-base text-white">WHERE? Ultimate</h1>
-                        </div>
-                        <button onclick="window.router.navigate('games')" class="py-1.5 px-3 bg-slate-800 text-slate-300 font-bold rounded-xl text-xs">الألعاب</button>
+            arena.innerHTML = `
+                <div class="space-y-6 pop py-4">
+                    <div class="inline-block px-4 py-1.5 rounded-full font-bold text-xs ${rarityClass}">${tierName}</div>
+                    <h2 class="text-3xl font-black text-white">🎉 مبروك الجائزة!</h2>
+                    <div class="bg-slate-950 p-6 rounded-2xl border border-slate-800 space-y-3">
+                        <div class="text-4xl">🎁</div>
+                        <div class="text-xl font-bold text-amber-400">+${rewardCoins} عملة ذهبية 🪙</div>
+                        <div class="text-sm text-indigo-300">+${rewardXp} نقطة خبرة XP ⭐</div>
                     </div>
-                    <div id="where-menu" class="w-full text-center space-y-4 py-8 bg-slate-900/80 rounded-3xl border border-slate-800 p-6">
-                        <h2 class="text-2xl font-black text-white">أين اختفى العنصر المميز؟</h2>
-                        <button onclick="startWhereGame()" class="px-8 py-3.5 bg-gradient-to-r from-purple-600 to-indigo-600 font-black rounded-2xl text-white shadow-lg">▶ ابدأ التحدي الآن</button>
-                    </div>
-                    <div id="where-game" class="w-full hidden space-y-4 text-center bg-slate-900/80 rounded-3xl border border-slate-800 p-6">
-                        <div id="where-status" class="text-sm font-bold text-indigo-300">راقب الصناديق بدقة...</div>
-                        <div id="where-grid" class="grid grid-cols-3 gap-3 py-6"></div>
-                    </div>
+                    <button class="btn w-full justify-center" onclick="switchSection('packs')"><i class="fa-solid fa-check"></i> استلام ومتابعة</button>
                 </div>
             `;
         }
 
-        let whereScore = 0;
-        let hiddenIdx = 0;
-        let wherePhase = 'hide';
-        function startWhereGame() {
-            const menuEl = document.getElementById('where-menu');
-            const gameEl = document.getElementById('where-game');
-            if (menuEl) menuEl.classList.add('hidden');
-            if (gameEl) gameEl.classList.remove('hidden');
-            whereScore = 0;
-            runWhereRound();
+        const achievementsList = [
+            { id: 'first_game', title: 'البداية الاحترافية', desc: 'العب أول لعبة لك', reward: 50, check: () => playerData.gamesPlayed >= 1 },
+            { id: 'timing_master', title: 'ملك التوقيت', desc: 'حقق 100 نقطة في لعبة اضغط بالوقت المناسب', reward: 150, check: () => playerData.bestScores.timing >= 100 },
+            { id: 'memory_master', title: 'ذاكرة الصقر', desc: 'حقق 100 نقطة في لعبة احفظ المكان', reward: 150, check: () => playerData.bestScores.memory >= 100 },
+            { id: 'target_master', title: 'صقر الأهداف', desc: 'حقق 200 نقطة في لعبة لا تفوّت الهدف', reward: 200, check: () => playerData.bestScores.target >= 200 },
+            { id: 'sorting_master', title: 'ملك الترتيب', desc: 'احصل على 15 نقطة في لعبة الترتيب', reward: 150, check: () => playerData.bestScores.sorting >= 15 },
+            { id: 'rich_player', title: 'مليونير PLXPLAY', desc: 'اجمع 1000 عملة', reward: 300, check: () => playerData.coins >= 1000 }
+        ];
+
+        let claimedAchievements = JSON.parse(localStorage.getItem('plxplay_achievements')) || [];
+
+        function renderAchievements() {
+            let container = document.getElementById('achievements-container');
+            if(!container) return;
+
+            container.innerHTML = achievementsList.map(ach => {
+                let isCompleted = ach.check();
+                let isClaimed = claimedAchievements.includes(ach.id);
+
+                return `
+                    <div class="item-card">
+                        <h4 class="font-bold text-white mb-1">${ach.title}</h4>
+                        <p class="text-xs text-slate-400 mb-3">${ach.desc}</p>
+                        <div class="text-xs font-bold text-amber-400 mb-3">🎁 +${ach.reward} عملة</div>
+                        ${isClaimed ? '<span class="text-xs text-emerald-400 font-bold">✓ تم الاستلام</span>' :
+                          isCompleted ? `<button class="btn text-xs w-full justify-center" onclick="claimAchievement('${ach.id}', ${ach.reward})">استلم المكافأة</button>` :
+                          '<span class="text-xs text-slate-500 font-bold">قيد الإنجاز...</span>'}
+                    </div>
+                `;
+            }).join('');
         }
-        function runWhereRound() {
-            wherePhase = 'hide';
-            hiddenIdx = Math.floor(Math.random() * 9);
-            const statusEl = document.getElementById('where-status');
-            if (statusEl) statusEl.textContent = '👀 الصندوق المميز يضيء... احفظ مكانه!';
-            renderWhereGrid(true);
-            setTimeout(() => {
-                wherePhase = 'guess';
-                const statusEl2 = document.getElementById('where-status');
-                if (statusEl2) statusEl2.textContent = '🎯 أين كان الصندوق المميز؟';
-                renderWhereGrid(false);
-            }, 1500);
+
+        function claimAchievement(id, reward) {
+            playSound('success');
+            claimedAchievements.push(id);
+            localStorage.setItem('plxplay_achievements', JSON.stringify(claimedAchievements));
+            playerData.coins += reward;
+            saveGame();
+            renderAchievements();
+            showModal("🎉 تم استلام المكافأة!", `حصلت على ${reward} عملة بنجاح!`);
         }
-        function renderWhereGrid(showSecret) {
-            let html = '';
-            for (let i = 0; i < 9; i++) {
-                let bg = 'bg-slate-800 hover:bg-slate-700';
-                if (showSecret && i === hiddenIdx) bg = 'bg-amber-500 scale-105';
-                html += `<div onclick="guessWhere(${i})" class="h-20 rounded-2xl border border-slate-700 flex items-center justify-center text-2xl cursor-pointer transition ${bg}">📦</div>`;
+
+        const shopItems = [
+            { id: 'ptr_blue', type: 'pointer', name: 'مؤشر أزرق نيون', price: 250, rarity: 'rare', desc: 'مؤشر تفاعلي متوهج باللون الأزرق.' },
+            { id: 'ptr_gold', type: 'pointer', name: 'مؤشر ملكي ذهبي', price: 600, rarity: 'legendary', desc: 'مؤشر أسطوري يلمع بذهب PLXPLAY.' },
+            { id: 'bg_dark', type: 'background', name: 'خلفية ديب داكنة', price: 400, rarity: 'rare', desc: 'مظهر داكن فائق الأناقة.' }
+        ];
+
+        function renderShop() {
+            let container = document.getElementById('shop-container');
+            if(!container) return;
+
+            container.innerHTML = shopItems.map(item => {
+                let isOwned = playerData.inventory.pointers.includes(item.id) || playerData.inventory.backgrounds.includes(item.id);
+
+                return `
+                    <div class="item-card">
+                        <span class="item-rarity rarity-${item.rarity}">${item.name}</span>
+                        <p class="text-xs text-slate-400 mb-4">${item.desc}</p>
+                        <div class="text-amber-400 font-bold text-sm mb-4">🪙 ${item.price} عملة</div>
+                        ${isOwned ? '<span class="text-xs text-emerald-400 font-bold">مملوك لديك</span>' :
+                          `<button class="btn text-xs w-full justify-center" onclick="buyShopItem('${item.id}', ${item.price}, '${item.type}')">شراء العنصر</button>`}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function buyShopItem(id, price, type) {
+            if (playerData.coins < price) {
+                showModal("❌ رصيد غير كافٍ", "عذراً، لا تمتلك ما يكفي من العملات لشراء هذا العنصر.");
+                return;
             }
-            const gridEl = document.getElementById('where-grid');
-            if (gridEl) gridEl.innerHTML = html;
-        }
-        function guessWhere(i) {
-            if (wherePhase !== 'guess') return;
-            triggerVibration();
-            if (i === hiddenIdx) {
-                whereScore += 50;
-                appState.coins += 20;
-                showToast('إجابة صحيحة!', 'success');
-            } else {
-                showToast('إجابة خاطئة!', 'error');
-            }
-            saveAppState();
-            setTimeout(runWhereRound, 1000);
+            playerData.coins -= price;
+            if (type === 'pointer') playerData.inventory.pointers.push(id);
+            else if (type === 'background') playerData.inventory.backgrounds.push(id);
+            saveGame();
+            playSound('success');
+            renderShop();
+            showModal("🛒 تم الشراء بنجاح!", "تمت إضافة العنصر إلى مقتنياتك الشخصية!");
         }
 
-        function finishGameSession(gameName, score, level, coins) {
-            appState.coins += coins;
-            appState.stats.gamesPlayed++;
-            saveAppState();
-            window.router.navigate('games');
+        function renderInventory() {
+            let container = document.getElementById('inventory-container');
+            if(!container) return;
+
+            let allOwned = [...playerData.inventory.pointers, ...playerData.inventory.backgrounds, ...playerData.inventory.targets];
+            container.innerHTML = allOwned.map(id => {
+                return `
+                    <div class="item-card">
+                        <div class="text-2xl mb-2">🎁</div>
+                        <h4 class="font-bold text-white mb-1">${id}</h4>
+                        <span class="text-xs text-emerald-400 font-bold">مفعل ومتاح</span>
+                    </div>
+                `;
+            }).join('');
         }
 
-        function renderMemoryGridUltimateHTML() {
-            setTimeout(() => {
-                initMemoryGridUltimateApp();
-            }, 60);
+        const dailyRewards = [
+            { day: 1, coins: 50 },
+            { day: 2, coins: 100 },
+            { day: 3, coins: 150 },
+            { day: 4, coins: 200 },
+            { day: 5, coins: 300 },
+            { day: 7, coins: 500 }
+        ];
 
-            return `
-                <div class="max-w-xl mx-auto w-full space-y-4 py-2">
-                    <div class="flex justify-between items-center py-2 px-4 bg-slate-900/60 backdrop-blur-md rounded-2xl border border-slate-800/80 shadow-lg">
-                        <div class="flex items-center space-x-3 space-x-reverse">
-                            <span class="text-2xl">🧠</span>
-                            <h1 class="font-black text-base bg-gradient-to-r from-indigo-300 via-purple-300 to-blue-300 bg-clip-text text-transparent">احفظ المكان Ultimate</h1>
-                        </div>
-                        <div class="flex items-center space-x-2 space-x-reverse">
-                            <button onclick="openMgShop()" class="py-1.5 px-3 bg-slate-800 hover:bg-slate-700 text-amber-300 font-bold rounded-xl border border-slate-700 text-xs flex items-center space-x-1 space-x-reverse">
-                                <i class="fa-solid fa-store"></i>
-                                <span>المتجر</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="mg-mainMenu" class="w-full flex flex-col items-center text-center space-y-4 py-4 animate-pop">
-                        <div class="w-24 h-24 bg-slate-900/90 backdrop-blur-md rounded-3xl border border-slate-700/80 flex items-center justify-center text-4xl shadow-2xl mx-auto">
-                            🧠
-                        </div>
-                        <div class="space-y-1">
-                            <h2 class="text-2xl font-black text-white">Memory Grid Ultimate</h2>
-                            <p class="text-indigo-200/80 text-xs max-w-xs mx-auto">احفظ المربعات المضاءة وحطّم الأرقام القياسية واجمع المظاهر!</p>
-                        </div>
-                        <div class="w-full max-w-xs space-y-2">
-                            <button onclick="startMgGame()" class="w-full py-3.5 px-6 bg-gradient-to-r from-indigo-600 via-purple-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-black rounded-2xl shadow-xl shadow-indigo-600/30 transition-all flex items-center justify-center space-x-2 space-x-reverse text-base border border-indigo-400/40">
-                                <i class="fa-solid fa-play"></i>
-                                <span>▶ ابدأ التحدي</span>
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="mg-gameScreen" class="w-full flex-col items-center hidden animate-pop">
-                        <div class="w-full grid grid-cols-3 gap-3 mb-3">
-                            <div class="bg-slate-900/70 backdrop-blur-md border border-slate-800 p-2.5 rounded-2xl text-center shadow">
-                                <div class="text-[11px] text-slate-400 font-semibold">المستوى</div>
-                                <div id="mg-hudLevel" class="text-lg font-black text-indigo-400">1</div>
-                            </div>
-                            <div class="bg-slate-900/70 backdrop-blur-md border border-slate-800 p-2.5 rounded-2xl text-center shadow">
-                                <div class="text-[11px] text-slate-400 font-semibold">النقاط</div>
-                                <div id="mg-hudScore" class="text-lg font-black text-emerald-400">0</div>
-                            </div>
-                            <div class="bg-slate-900/70 backdrop-blur-md border border-slate-800 p-2.5 rounded-2xl text-center shadow">
-                                <div class="text-[11px] text-slate-400 font-semibold">الأخطاء</div>
-                                <div id="mg-hudLives" class="text-sm font-bold text-rose-400 tracking-widest mt-1">❤️ ❤️ ❤️</div>
-                            </div>
-                        </div>
-
-                        <div class="h-8 mb-2 flex items-center justify-center space-x-2 space-x-reverse">
-                            <div id="mg-instructionBanner" class="px-4 py-1.5 bg-indigo-950/80 backdrop-blur-md border border-indigo-700/50 rounded-full text-indigo-200 text-xs font-semibold shadow">
-                                🧠 احفظ الأماكن!
-                            </div>
-                        </div>
-
-                        <div class="w-full max-w-xs bg-slate-800/80 h-2 rounded-full mb-4 overflow-hidden border border-slate-700/80">
-                            <div id="mg-timerBar" class="bg-gradient-to-r from-blue-500 via-indigo-500 to-purple-500 h-full w-full transition-all duration-100"></div>
-                        </div>
-
-                        <div class="flex justify-center items-center w-full my-1">
-                            <div id="mg-gameGrid" class="grid gap-3 p-4 bg-slate-900/80 backdrop-blur-md border border-slate-800/90 rounded-3xl shadow-2xl max-w-md w-full aspect-square">
-                            </div>
-                        </div>
-
-                        <div class="mt-4">
-                            <button onclick="mgReturnToMenu()" class="text-xs text-slate-400 hover:text-slate-200 underline transition-colors">
-                                القائمة الرئيسية
-                            </button>
-                        </div>
-                    </div>
-
-                    <div id="mg-gameOverView" class="w-full flex-col items-center text-center space-y-4 hidden animate-pop py-4">
-                        <div class="w-20 h-20 bg-slate-900/90 backdrop-blur-md rounded-3xl border border-slate-700 flex items-center justify-center text-3xl shadow-2xl mx-auto">
-                            💥
-                        </div>
-                        <div class="space-y-1">
-                            <h2 class="text-2xl font-black text-rose-400">انتهت اللعبة!</h2>
-                            <p id="mg-newRecordNotice" class="text-amber-300 font-bold text-xs hidden animate-bounce">🎉 رقم قياسي جديد!</p>
-                        </div>
-
-                        <div class="w-full max-w-xs bg-slate-900/80 backdrop-blur-md border border-slate-800 rounded-3xl p-4 space-y-3 shadow-xl text-sm">
-                            <div class="flex justify-between items-center border-b border-slate-800 pb-2">
-                                <span class="text-slate-400 text-xs">النتيجة النهائية</span>
-                                <span id="mg-finalScore" class="text-lg font-black text-emerald-400">0</span>
-                            </div>
-                            <div class="flex justify-between items-center border-b border-slate-800 pb-2">
-                                <span class="text-slate-400 text-xs">المستوى</span>
-                                <span id="mg-finalLevel" class="text-base font-bold text-indigo-400">1</span>
-                            </div>
-                            <div class="flex justify-between items-center pt-0.5">
-                                <span class="text-slate-400 text-xs">العملات المكتسبة</span>
-                                <span id="mg-finalCoinsEarned" class="text-base font-black text-amber-300">+0 🪙</span>
-                            </div>
-                        </div>
-
-                        <div class="w-full max-w-xs space-y-2">
-                            <button onclick="startMgGame()" class="w-full py-3 px-6 bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-bold rounded-2xl shadow-lg transition-all flex items-center justify-center space-x-2 space-x-reverse text-sm">
-                                <i class="fa-solid fa-rotate-right"></i>
-                                <span>🔄 العب مرة أخرى</span>
-                            </button>
-                            <button onclick="mgReturnToMenu()" class="w-full py-2.5 px-6 bg-slate-800 text-slate-200 font-semibold rounded-2xl border border-slate-700 transition-all text-sm">
-                                🏠 القائمة الرئيسية
-                            </button>
-                        </div>
-                    </div>
+        function openDailyRewardsModal() {
+            playSound('click');
+            let grid = document.getElementById('daily-rewards-grid');
+            if(!grid) return;
+            grid.innerHTML = dailyRewards.map(d => `
+                <div class="bg-slate-950 p-3 rounded-xl border border-slate-800 text-center">
+                    <div class="text-xs text-slate-400 mb-1">اليوم ${d.day}</div>
+                    <div class="text-amber-400 font-black text-sm">🪙 ${d.coins}</div>
                 </div>
-            `;
+            `).join('');
+            document.getElementById('daily-modal-overlay').style.display = 'flex';
         }
 
-        let mgState = {
-            level: 1,
-            score: 0,
-            lives: 3,
-            combo: 1,
-            maxCombo: 1,
-            gridSize: 3,
-            targetCount: 3,
-            targetTiles: [],
-            playerTiles: [],
-            status: 'memorize',
-            coinsEarned: 0,
-            timerInterval: null
-        };
-
-        function initMemoryGridUltimateApp() {}
-
-        function startMgGame() {
-            mgState = { level: 1, score: 0, lives: 3, combo: 1, maxCombo: 1, gridSize: 3, targetCount: 3, targetTiles: [], playerTiles: [], status: 'memorize', coinsEarned: 0, timerInterval: null };
-            document.getElementById('mg-mainMenu').classList.add('hidden');
-            document.getElementById('mg-gameScreen').classList.remove('hidden');
-            document.getElementById('mg-gameOverView').classList.add('hidden');
-            runMgLevel();
+        function closeDailyModal() {
+            playSound('click');
+            document.getElementById('daily-modal-overlay').style.display = 'none';
         }
 
-        function mgReturnToMenu() {
-            if (mgState.timerInterval) clearInterval(mgState.timerInterval);
-            document.getElementById('mg-mainMenu').classList.remove('hidden');
-            document.getElementById('mg-gameScreen').classList.add('hidden');
-            document.getElementById('mg-gameOverView').classList.add('hidden');
-        }
-
-        function runMgLevel() {
-            if (mgState.timerInterval) clearInterval(mgState.timerInterval);
-            mgState.playerTiles = [];
-            mgState.status = 'memorize';
-            mgState.targetCount = Math.min(2 + Math.floor(mgState.level / 2), mgState.gridSize * mgState.gridSize - 1);
-            mgState.targetTiles = [];
-
-            while (mgState.targetTiles.length < mgState.targetCount) {
-                let rnd = Math.floor(Math.random() * (mgState.gridSize * mgState.gridSize));
-                if (!mgState.targetTiles.includes(rnd)) mgState.targetTiles.push(rnd);
+        function claimDailyReward() {
+            let todayStr = new Date().toDateString();
+            if (playerData.lastDaily === todayStr) {
+                showModal("⏳ تم الاستلام مسبقاً", "لقد استلمت جائزتك اليومية اليوم بالفعل. عُد غداً!");
+                return;
             }
-
-            renderMgGrid();
-            updateMgHud();
-
-            const banner = document.getElementById('mg-instructionBanner');
-            if (banner) banner.textContent = '🧠 احفظ الأماكن!';
-
-            let timeLeft = Math.max(1500, 3500 - mgState.level * 150);
-            let startTime = Date.now();
-
-            mgState.timerInterval = setInterval(() => {
-                let elapsed = Date.now() - startTime;
-                let pct = Math.max(0, 100 - (elapsed / timeLeft) * 100);
-                const timerBar = document.getElementById('mg-timerBar');
-                if (timerBar) timerBar.style.width = pct + '%';
-
-                if (elapsed >= timeLeft) {
-                    clearInterval(mgState.timerInterval);
-                    if (mgState.status === 'memorize') {
-                        mgState.status = 'play';
-                        renderMgGrid();
-                        if (banner) banner.textContent = '🎯 اضغط المربعات الصحيحة!';
-                    }
-                }
-            }, 30);
+            playerData.lastDaily = todayStr;
+            let reward = dailyRewards[Math.min(playerData.streak - 1, dailyRewards.length - 1)].coins;
+            playerData.coins += reward;
+            playerData.streak++;
+            saveGame();
+            playSound('win');
+            closeDailyModal();
+            showModal("🎁 مبروك الجائزة اليومية!", `حصلت على ${reward} عملة ذهبية بنجاح!`);
         }
-
-        function renderMgGrid() {
-            const grid = document.getElementById('mg-gameGrid');
-            if (!grid) return;
-            grid.style.gridTemplateColumns = `repeat(${mgState.gridSize}, minmax(0, 1fr))`;
-            grid.style.gridTemplateRows = `repeat(${mgState.gridSize}, minmax(0, 1fr))`;
-
-            let html = '';
-            let totalCells = mgState.gridSize * mgState.gridSize;
-
-            for (let i = 0; i < totalCells; i++) {
-                let isTarget = mgState.targetTiles.includes(i);
-                let isSelected = mgState.playerTiles.includes(i);
-                let tileClass = 'bg-slate-800/80 border-slate-700/80 hover:bg-slate-700/80';
-
-                if (mgState.status === 'memorize' && isTarget) {
-                    tileClass = 'tile-blue scale-105';
-                } else if (mgState.status === 'play' && isSelected) {
-                    tileClass = isTarget ? 'tile-green' : 'tile-fire animate-shake';
-                }
-
-                html += `<div onclick="mgClickTile(${i})" class="rounded-2xl border transition-all duration-200 cursor-pointer flex items-center justify-center text-xl ${tileClass}"></div>`;
-            }
-            grid.innerHTML = html;
-        }
-
-        window.mgClickTile = function(idx) {
-            if (mgState.status !== 'play') return;
-            if (mgState.playerTiles.includes(idx)) return;
-            if (mgState.targetTiles.includes(idx) && mgState.playerTiles.filter(t => mgState.targetTiles.includes(t)).length === mgState.targetCount) return;
-
-            triggerVibration();
-            mgState.playerTiles.push(idx);
-
-            if (mgState.targetTiles.includes(idx)) {
-                mgState.score += 15 * mgState.combo;
-                mgState.coinsEarned += 10;
-                mgState.combo++;
-                if (mgState.combo > mgState.maxCombo) mgState.maxCombo = mgState.combo;
-                showToast('صحيح!', 'success');
-
-                const correctCount = mgState.playerTiles.filter(t => mgState.targetTiles.includes(t)).length;
-                if (correctCount === mgState.targetCount) {
-                    mgState.level++;
-                    if (mgState.level % 3 === 0 && mgState.gridSize < 6) mgState.gridSize++;
-                    showToast(`رائع! المستوى ${mgState.level}`, 'gold');
-                    setTimeout(runMgLevel, 1000);
-                }
-            } else {
-                mgState.lives--;
-                mgState.combo = 1;
-                showToast('خطأ!', 'error');
-                if (mgState.lives <= 0) {
-                    mgState.status = 'gameover';
-                    if (mgState.timerInterval) clearInterval(mgState.timerInterval);
-                    finishMgSession();
-                    return;
-                }
-            }
-            updateMgHud();
-            renderMgGrid();
-        };
-
-        function updateMgHud() {
-            const lvl = document.getElementById('mg-hudLevel');
-            const scr = document.getElementById('mg-hudScore');
-            const liv = document.getElementById('mg-hudLives');
-
-            if (lvl) lvl.textContent = mgState.level;
-            if (scr) scr.textContent = mgState.score;
-            if (liv) liv.textContent = '❤️ '.repeat(mgState.lives);
-        }
-
-        function finishMgSession() {
-            document.getElementById('mg-gameScreen').classList.add('hidden');
-            document.getElementById('mg-gameOverView').classList.remove('hidden');
-
-            document.getElementById('mg-finalScore').textContent = mgState.score;
-            document.getElementById('mg-finalLevel').textContent = mgState.level;
-            document.getElementById('mg-finalCoinsEarned').textContent = `+${mgState.coinsEarned} 🪙`;
-
-            appState.coins += mgState.coinsEarned;
-            appState.stats.gamesPlayed++;
-            appState.stats.totalCoinsEarned += mgState.coinsEarned;
-
-            const prevHigh = appState.highScores["احفظ المكان (Memory Grid)"] || 0;
-            if (mgState.score > prevHigh) {
-                appState.highScores["احفظ المكان (Memory Grid)"] = mgState.score;
-                document.getElementById('mg-newRecordNotice').classList.remove('hidden');
-            } else {
-                document.getElementById('mg-newRecordNotice').classList.add('hidden');
-            }
-            saveAppState();
-        }
-
-        function openMgShop() { showToast('المتجر الرئيسي متاح عبر واجهة المنصة', 'gold'); }
 
         window.onload = function() {
-            updateHeaderCoins();
-            window.router.navigate('home');
+            updateUI();
+            renderAchievements();
+            renderShop();
+            renderInventory();
+            initBackgroundParticles();
         };
+
+        function initBackgroundParticles() {
+            const container = document.getElementById('particles-container');
+            if (!container) return;
+            for (let i = 0; i < 25; i++) {
+                let p = document.createElement('div');
+                p.className = 'particle';
+                let size = Math.random() * 4 + 2;
+                p.style.width = size + 'px';
+                p.style.height = size + 'px';
+                p.style.left = Math.random() * 100 + 'vw';
+                p.style.animationDuration = (Math.random() * 8 + 6) + 's';
+                p.style.animationDelay = (Math.random() * 5) + 's';
+                if (Math.random() > 0.6) {
+                    p.style.background = 'rgba(245, 158, 11, 0.4)';
+                } else if (Math.random() > 0.8) {
+                    p.style.background = 'rgba(239, 68, 68, 0.4)';
+                }
+                container.appendChild(p);
+            }
+        }
     </script>
 </body>
 </html>
