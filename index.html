@@ -50,6 +50,16 @@
         ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 9999px; }
         ::-webkit-scrollbar-thumb:hover { background: var(--accent); }
 
+        #particles-canvas {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100vw;
+            height: 100vh;
+            pointer-events: none;
+            z-index: 1;
+        }
+
         @keyframes floatSlow {
             0%, 100% { transform: translateY(0px) scale(1); }
             50% { transform: translateY(-20px) scale(1.05); }
@@ -87,7 +97,7 @@
         .particle {
             position: fixed;
             bottom: -20px;
-            background: rgba(99, 102, 241, 0.5);
+            background: rgba(99, 102, 241, 0.4);
             border-radius: 50%;
             pointer-events: none;
             z-index: 1;
@@ -167,8 +177,6 @@
             max-width: 1200px;
             margin: 90px auto 40px;
             padding: 0 20px;
-            position: relative;
-            z-index: 2;
         }
 
         .section {
@@ -405,7 +413,7 @@
 </head>
 <body id="body-theme">
 
-    <div id="particles-container"></div>
+    <canvas id="particles-canvas"></canvas>
 
     <nav>
         <div class="logo" onclick="switchSection('home')">
@@ -594,10 +602,7 @@
             <h2 class="section-title"><i class="fa-solid fa-user"></i> الملف الشخصي والإحصائيات</h2>
             <div class="pack-card" style="text-align: right; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap;">
                 <div>
-                    <div style="display: flex; align-items: center; gap: 10px; margin-bottom: 5px;">
-                        <h3 style="font-size: 1.5rem;" id="profile-name-display">اللاعب المحترف</h3>
-                        <button class="btn btn-secondary text-xs" style="padding: 4px 10px;" onclick="openEditNameModal()">✏️ تعديل الاسم</button>
-                    </div>
+                    <h3 style="font-size: 1.5rem; margin-bottom: 5px;">اللاعب المحترف</h3>
                     <p style="color: var(--neon-gold); font-weight: 700;" id="profile-level">⭐ المستوى 1 (0 / 100 XP)</p>
                 </div>
                 <div style="display: flex; gap: 15px; margin-top: 15px;">
@@ -656,22 +661,8 @@
         </div>
     </div>
 
-    <!-- نافذة تعديل الاسم -->
-    <div class="modal-overlay" id="name-modal-overlay">
-        <div class="modal-content" style="max-width: 400px;">
-            <h3 style="margin-bottom: 15px;">✏️ تغيير اسم اللاعب</h3>
-            <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 20px;">أدخل اسمك الجديد للظهور في لوحة الإحصائيات:</p>
-            <input type="text" id="new-name-input" placeholder="اكتب الاسم الجديد..." class="w-full p-3 bg-slate-950 border border-slate-700 rounded-xl text-white font-bold mb-4 outline-none focus:border-indigo-500" maxlength="15">
-            <div class="flex gap-2">
-                <button class="btn flex-1 justify-center" onclick="saveNewPlayerName()">💾 حفظ</button>
-                <button class="btn btn-secondary flex-1 justify-center" onclick="closeEditNameModal()">إلغاء</button>
-            </div>
-        </div>
-    </div>
-
     <script>
         let playerData = JSON.parse(localStorage.getItem('plxplay_data')) || {
-            name: 'اللاعب المحترف',
             coins: 500,
             xp: 0,
             level: 1,
@@ -712,7 +703,6 @@
         if (!playerData.inventory.hits) playerData.inventory.hits = ['explosion'];
         if (!playerData.equipped.target) playerData.equipped.target = 'default';
         if (!playerData.equipped.hit) playerData.equipped.hit = 'explosion';
-        if (!playerData.name) playerData.name = 'اللاعب المحترف';
 
         function saveGame() {
             localStorage.setItem('plxplay_data', JSON.stringify(playerData));
@@ -722,9 +712,6 @@
         function updateUI() {
             const coinsDisplay = document.getElementById('coins-display');
             if(coinsDisplay) coinsDisplay.innerText = playerData.coins;
-
-            const nameDisplay = document.getElementById('profile-name-display');
-            if(nameDisplay) nameDisplay.innerText = playerData.name;
 
             const statTotalCoins = document.getElementById('stat-total-coins');
             if(statTotalCoins) statTotalCoins.innerText = playerData.coins;
@@ -830,11 +817,14 @@
         let timingGameData = {
             score: 0,
             level: 1,
+            combo: 0,
+            maxCombo: 0,
             pointerPos: 0,
-            pointerSpeed: 2,
+            pointerSpeed: 1.2, // البدء بسرعة بطيئة جداً ومريحة
             direction: 1,
-            targetStart: 30,
-            targetWidth: 30,
+            targetStart: 35,
+            targetWidth: 35, // مساحة واسعة في البداية لتسهيل اللعب
+            lives: 3, // عدد المحاولات (القلوب)
             animFrameId: null,
             isPlaying: false
         };
@@ -844,25 +834,50 @@
             switchSection('play-arena');
             timingGameData.score = 0;
             timingGameData.level = 1;
+            timingGameData.combo = 0;
+            timingGameData.maxCombo = 0;
+            timingGameData.lives = 3; // تهيئة 3 قلوب عند البداية
             timingGameData.isPlaying = true;
 
             let arena = document.getElementById('arena-box');
             arena.innerHTML = `
                 <div class="space-y-4">
-                    <div class="flex justify-between items-center bg-slate-950 p-3 rounded-2xl border border-slate-800">
-                        <button class="btn btn-secondary text-xs" onclick="switchSection('games')">❌ خروج</button>
-                        <span class="text-indigo-400 font-bold text-sm">المستوى <span id="timing-level">1</span></span>
-                        <span class="text-amber-400 font-bold text-sm">النقاط: <span id="timing-score">0</span></span>
+                    <div class="grid grid-cols-4 gap-2 bg-slate-950 p-3 rounded-2xl border border-slate-800 items-center">
+                        <div class="text-center">
+                            <div class="text-[10px] text-slate-400 font-bold">المستوى</div>
+                            <div id="timing-level" class="text-base font-black text-blue-400">1</div>
+                        </div>
+                        <div class="text-center border-x border-slate-800">
+                            <div class="text-[10px] text-slate-400 font-bold">القلوب</div>
+                            <div id="timing-lives" class="text-base font-black text-rose-500">❤️❤️❤️</div>
+                        </div>
+                        <div class="text-center border-x border-slate-800">
+                            <div class="text-[10px] text-slate-400 font-bold">النقاط</div>
+                            <div id="timing-score" class="text-base font-black text-emerald-400">0</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-[10px] text-slate-400 font-bold">Combo</div>
+                            <div id="timing-combo" class="text-base font-black text-amber-400">×0</div>
+                        </div>
                     </div>
-                    <div class="relative h-12 flex items-center justify-center">
-                        <div id="timing-feedback" class="text-lg font-black opacity-0 transition duration-200"></div>
+
+                    <div class="relative h-14 flex items-center justify-center">
+                        <div id="timing-feedback" class="text-xl font-black opacity-0 transition duration-200"></div>
                     </div>
-                    <div class="relative w-full h-16 bg-slate-950 border-2 border-slate-800 rounded-2xl overflow-hidden cursor-pointer" onclick="handleTimingClick()" ontouchstart="handleTimingClick()">
-                        <div id="timing-target-zone" class="absolute top-0 bottom-0 bg-emerald-500/30 border-x-2 border-emerald-400"></div>
-                        <div id="timing-pointer" class="absolute top-0 bottom-0 w-2.5 bg-rose-500 transform -translate-x-1/2 shadow-[0_0_10px_rgba(244,63,94,0.8)]"></div>
+
+                    <div id="timing-bar-container" class="relative w-full h-20 bg-slate-950 border-2 border-slate-800 rounded-3xl overflow-hidden shadow-xl cursor-pointer" onclick="handleTimingClick()" ontouchstart="handleTimingClick()">
+                        <div id="timing-target-zone" class="absolute top-0 bottom-0 bg-emerald-500/30 border-x-2 border-emerald-400/80 flex items-center justify-center">
+                            <div class="w-1.5 h-6 bg-emerald-400 rounded-full opacity-60"></div>
+                        </div>
+                        <div id="timing-pointer" class="absolute top-0 bottom-0 w-3 transform -translate-x-1/2 flex items-center justify-center">
+                            <div class="w-full h-full bg-rose-500 rounded-full shadow-[0_0_15px_rgba(244,63,94,0.8)]"></div>
+                        </div>
                     </div>
-                    <p class="text-slate-400 text-xs">اضغط في أي مكان عندما يكون المؤشر داخل المنطقة الخضراء بدقة!</p>
-                    <button class="btn w-full justify-center" onclick="handleTimingClick()">🎯 اضغط الآن!</button>
+
+                    <p class="text-slate-400 text-xs sm:text-sm font-medium pt-2">
+                        اضغط عندما يكون المؤشر داخل المنطقة الخضراء! تمتلك 3 محاولات (قلوب). اللعبة مستمرة بلا حدود وتزداد سرعة تدريجياً.
+                    </p>
+                    <button class="btn w-full justify-center mt-2" onclick="handleTimingClick()">🎯 اضغط الآن!</button>
                 </div>
             `;
 
@@ -871,11 +886,15 @@
         }
 
         function setupNewTimingRound() {
-            timingGameData.pointerPos = 0;
+            timingGameData.pointerPos = 5;
             timingGameData.direction = 1;
-            timingGameData.pointerSpeed = Math.min(2 + (timingGameData.level * 0.3), 8);
-            timingGameData.targetWidth = Math.max(15, 35 - (timingGameData.level * 1.5));
-            timingGameData.targetStart = Math.floor(Math.random() * (80 - timingGameData.targetWidth)) + 10;
+            
+            // جعل السرعة تبدأ بطيئة جداً (1.2) وتتضاعف تدريجياً مع كل مستوى بلا حدود إجبارية
+            timingGameData.pointerSpeed = Math.min(1.2 + (timingGameData.level * 0.22), 8.5);
+            
+            // تصغير مساحة الهدف تدريجياً مع تقدم المستويات لزيادة التحدي
+            timingGameData.targetWidth = Math.max(10, 38 - (timingGameData.level * 1.0));
+            timingGameData.targetStart = Math.floor(Math.random() * (75 - timingGameData.targetWidth)) + 10;
 
             let zone = document.getElementById('timing-target-zone');
             if (zone) {
@@ -888,7 +907,7 @@
             if (!timingGameData.isPlaying) return;
 
             timingGameData.pointerPos += timingGameData.pointerSpeed * timingGameData.direction;
-            if (timingGameData.pointerPos >= 100 || timingGameData.pointerPos <= 0) {
+            if (timingGameData.pointerPos >= 98 || timingGameData.pointerPos <= 2) {
                 timingGameData.direction *= -1;
             }
 
@@ -911,42 +930,73 @@
             let pos = timingGameData.pointerPos;
             let start = timingGameData.targetStart;
             let end = start + timingGameData.targetWidth;
+            let center = start + (timingGameData.targetWidth / 2);
+            let distanceToCenter = Math.abs(pos - center);
+
             let feedbackEl = document.getElementById('timing-feedback');
 
             if (pos >= start && pos <= end) {
+                // Success
+                let isPerfect = distanceToCenter <= (timingGameData.targetWidth * 0.2);
                 playSound('success');
-                timingGameData.score += 10 * timingGameData.level;
+
+                timingGameData.combo++;
+                if (timingGameData.combo > timingGameData.maxCombo) timingGameData.maxCombo = timingGameData.combo;
+
+                let points = isPerfect ? 25 * timingGameData.combo : 10 * timingGameData.combo;
+                timingGameData.score += points;
                 timingGameData.level++;
 
                 if (feedbackEl) {
-                    feedbackEl.innerText = '✨ صحيح!';
-                    feedbackEl.className = 'text-lg font-black text-emerald-400 pop';
+                    feedbackEl.innerText = isPerfect ? '🔥 PEREFECT!' : '✨ SUCCESS!';
+                    feedbackEl.className = isPerfect ? 'text-xl font-black text-amber-400 pop' : 'text-xl font-black text-emerald-400 pop';
                     feedbackEl.style.opacity = '1';
-                    setTimeout(() => { feedbackEl.style.opacity = '0'; }, 500);
+                    setTimeout(() => { feedbackEl.style.opacity = '0'; }, 600);
                 }
 
                 document.getElementById('timing-score').innerText = timingGameData.score;
                 document.getElementById('timing-level').innerText = timingGameData.level;
+                document.getElementById('timing-combo').innerText = '×' + timingGameData.combo;
 
                 setupNewTimingRound();
             } else {
+                // Missed (Loss of Heart)
                 playSound('error');
+                timingGameData.combo = 0;
+                timingGameData.lives--;
+
+                document.getElementById('timing-combo').innerText = '×0';
+                let livesEl = document.getElementById('timing-lives');
+                if (livesEl) livesEl.innerText = '❤️'.repeat(Math.max(0, timingGameData.lives));
+
                 if (feedbackEl) {
-                    feedbackEl.innerText = '❌ خطأ!';
-                    feedbackEl.className = 'text-lg font-black text-rose-500 pop';
+                    feedbackEl.innerText = '❌ OUT!';
+                    feedbackEl.className = 'text-xl font-black text-rose-500 pop';
                     feedbackEl.style.opacity = '1';
-                    setTimeout(() => { feedbackEl.style.opacity = '0'; }, 500);
+                    setTimeout(() => { feedbackEl.style.opacity = '0'; }, 600);
                 }
-                endTimingGame();
+
+                let barContainer = document.getElementById('timing-bar-container');
+                if (barContainer) {
+                    barContainer.classList.add('shake');
+                    setTimeout(() => barContainer.classList.remove('shake'), 400);
+                }
+
+                if (timingGameData.lives <= 0) {
+                    endTimingGame();
+                    return;
+                }
+
+                setupNewTimingRound();
             }
         }
 
         function endTimingGame() {
             stopTimingGameLoop();
             playerData.gamesPlayed++;
-            let earnedCoins = Math.floor(timingGameData.score / 2) + 10;
+            let earnedCoins = Math.floor(timingGameData.score / 4) + 20;
             playerData.coins += earnedCoins;
-            addXP(timingGameData.score);
+            addXP(Math.floor(timingGameData.score / 2));
 
             if (timingGameData.score > playerData.bestScores.timing) {
                 playerData.bestScores.timing = timingGameData.score;
@@ -957,9 +1007,11 @@
             arena.innerHTML = `
                 <div class="space-y-4 py-4">
                     <h2 class="text-2xl font-black text-amber-400">🚦 انتهت لعبة التوقيت</h2>
+                    <p class="text-slate-400 text-sm">لقد نفدت كل محاولاتك (القلوب الثلاثة)! أداء رائع.</p>
                     <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2 text-right">
                         <div class="flex justify-between"><span>النقاط الكلية:</span><span class="font-black text-amber-400">${timingGameData.score}</span></div>
-                        <div class="flex justify-between"><span>المستوى:</span><span class="font-black text-blue-400">${timingGameData.level}</span></div>
+                        <div class="flex justify-between"><span>المستوى الأخير:</span><span class="font-black text-blue-400">${timingGameData.level}</span></div>
+                        <div class="flex justify-between"><span>أعلى Combo:</span><span class="font-black text-purple-400">×${timingGameData.maxCombo}</span></div>
                         <div class="flex justify-between"><span>العملات المكتسبة:</span><span class="font-black text-amber-300">+${earnedCoins} 🪙</span></div>
                     </div>
                     <div class="flex gap-2">
@@ -974,11 +1026,14 @@
         let memoryGameData = {
             level: 1,
             score: 0,
+            lives: 3,
             gridSize: 3,
             targetCount: 3,
             targetIndices: [],
             playerSelections: [],
-            isShowing: false
+            isShowing: false,
+            combo: 0,
+            maxCombo: 0
         };
 
         function startMemoryGame() {
@@ -987,13 +1042,26 @@
             switchSection('play-arena');
             memoryGameData.level = 1;
             memoryGameData.score = 0;
+            memoryGameData.lives = 3;
+            memoryGameData.combo = 0;
+            memoryGameData.maxCombo = 0;
             setupMemoryLevel();
         }
 
         function setupMemoryLevel() {
             let arena = document.getElementById('arena-box');
-            memoryGameData.gridSize = memoryGameData.level <= 3 ? 3 : 4;
-            memoryGameData.targetCount = Math.min(2 + memoryGameData.level, memoryGameData.gridSize * memoryGameData.gridSize - 1);
+            
+            if (memoryGameData.level <= 3) {
+                memoryGameData.gridSize = 3;
+                memoryGameData.targetCount = Math.min(3 + Math.floor(memoryGameData.level / 2), 5);
+            } else if (memoryGameData.level <= 7) {
+                memoryGameData.gridSize = 4;
+                memoryGameData.targetCount = Math.min(4 + Math.floor((memoryGameData.level - 3) / 2), 8);
+            } else {
+                memoryGameData.gridSize = 5;
+                memoryGameData.targetCount = Math.min(6 + Math.floor((memoryGameData.level - 7) / 2), 12);
+            }
+
             memoryGameData.targetIndices = [];
             memoryGameData.playerSelections = [];
             memoryGameData.isShowing = true;
@@ -1009,17 +1077,20 @@
             arena.innerHTML = `
                 <div class="space-y-4">
                     <div class="flex justify-between items-center bg-slate-950 p-3 rounded-2xl border border-slate-800">
-                        <button class="btn btn-secondary text-xs" onclick="switchSection('games')">❌ خروج</button>
-                        <span class="text-indigo-400 font-bold text-sm">المستوى <span id="mem-level">${memoryGameData.level}</span></span>
-                        <span class="text-amber-400 font-bold text-sm">النقاط: <span id="mem-score">${memoryGameData.score}</span></span>
+                        <div class="flex items-center gap-2">
+                            <button class="btn btn-secondary text-xs" onclick="switchSection('games')">❌ خروج</button>
+                            <span class="text-indigo-400 font-bold text-sm">المستوى <span id="mem-level">${memoryGameData.level}</span></span>
+                        </div>
+                        <div class="text-rose-400 font-bold text-sm" id="mem-lives">❤️❤️❤️</div>
+                        <div class="text-amber-400 font-bold text-sm">النقاط: <span id="mem-score">${memoryGameData.score}</span></div>
                     </div>
                     <div class="bg-indigo-950/40 p-2.5 rounded-xl border border-indigo-500/30 text-indigo-200 font-semibold text-xs" id="mem-banner">
-                        👀 احفظ الأماكن المضيئة...
+                        👀 احفظ الأماكن المضيئة بدقة...
                     </div>
                     <div class="flex justify-center items-center my-4">
-                        <div id="memory-grid" class="grid gap-2 p-3 bg-slate-950/70 border border-slate-800 rounded-2xl shadow-xl max-w-[300px] w-full aspect-square" style="grid-template-columns: repeat(${memoryGameData.gridSize}, minmax(0, 1fr));">
+                        <div id="memory-grid" class="grid gap-2 p-3 bg-slate-950/70 border border-slate-800 rounded-2xl shadow-xl max-w-[320px] w-full aspect-square" style="grid-template-columns: repeat(${memoryGameData.gridSize}, minmax(0, 1fr));">
                             ${Array.from({length: totalCells}).map((_, i) => `
-                                <div id="cell-${i}" onclick="handleMemoryClick(${i})" class="bg-slate-800 border border-slate-700 rounded-xl transition duration-200 cursor-pointer flex items-center justify-center text-lg font-black text-white hover:bg-slate-700"></div>
+                                <div id="cell-${i}" onclick="handleMemoryClick(${i})" class="bg-slate-800 border border-slate-700/80 rounded-xl transition duration-200 cursor-pointer flex items-center justify-center text-lg font-black text-white hover:bg-slate-700"></div>
                             `).join('')}
                         </div>
                     </div>
@@ -1037,6 +1108,7 @@
                 });
             }, 300);
 
+            let showTime = Math.max(1200, 2500 - (memoryGameData.level * 100));
             setTimeout(() => {
                 memoryGameData.targetIndices.forEach(idx => {
                     let cell = document.getElementById(`cell-${idx}`);
@@ -1049,7 +1121,7 @@
                 memoryGameData.isShowing = false;
                 let banner = document.getElementById('mem-banner');
                 if (banner) banner.innerText = '👆 دورك! اضغط على الأماكن الصحيحة';
-            }, 1500);
+            }, showTime);
         }
 
         function handleMemoryClick(idx) {
@@ -1065,24 +1137,41 @@
                 cell.style.boxShadow = '0 0 15px rgba(16, 185, 129, 0.8)';
 
                 if (memoryGameData.playerSelections.length === memoryGameData.targetIndices.length) {
-                    memoryGameData.score += memoryGameData.level * 20;
+                    memoryGameData.combo++;
+                    if (memoryGameData.combo > memoryGameData.maxCombo) memoryGameData.maxCombo = memoryGameData.combo;
+                    memoryGameData.score += memoryGameData.level * 15 * memoryGameData.combo;
                     memoryGameData.level++;
+
+                    let banner = document.getElementById('mem-banner');
+                    if (banner) banner.innerText = '🎉 رائع! المستوى التالي قادم...';
+
                     setTimeout(setupMemoryLevel, 800);
                 }
             } else {
                 playSound('error');
+                memoryGameData.combo = 0;
+                memoryGameData.lives--;
                 cell.style.background = '#ef4444';
                 cell.style.borderColor = '#f87171';
                 cell.style.boxShadow = '0 0 15px rgba(239, 68, 68, 0.8)';
-                endMemoryGame();
+
+                let livesEl = document.getElementById('mem-lives');
+                if (livesEl) livesEl.innerText = '❤️'.repeat(Math.max(0, memoryGameData.lives));
+
+                document.getElementById('memory-grid').classList.add('shake');
+                setTimeout(() => document.getElementById('memory-grid').classList.remove('shake'), 400);
+
+                if (memoryGameData.lives <= 0) {
+                    endMemoryGame();
+                }
             }
         }
 
         function endMemoryGame() {
             playerData.gamesPlayed++;
-            let earnedCoins = Math.floor(memoryGameData.score / 2) + 10;
+            let earnedCoins = Math.floor(memoryGameData.score / 5) + 20;
             playerData.coins += earnedCoins;
-            addXP(memoryGameData.score);
+            addXP(Math.floor(memoryGameData.score / 2));
 
             if (memoryGameData.score > playerData.bestScores.memory) {
                 playerData.bestScores.memory = memoryGameData.score;
@@ -1093,9 +1182,11 @@
             arena.innerHTML = `
                 <div class="space-y-4 py-4">
                     <h2 class="text-2xl font-black text-amber-400">🧠 انتهت لعبة احفظ المكان</h2>
+                    <p class="text-slate-400 text-sm">أداء ذاكرة ممتاز!</p>
                     <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2 text-right">
                         <div class="flex justify-between"><span>النقاط الكلية:</span><span class="font-black text-amber-400">${memoryGameData.score}</span></div>
-                        <div class="flex justify-between"><span>المستوى:</span><span class="font-black text-indigo-400">${memoryGameData.level}</span></div>
+                        <div class="flex justify-between"><span>المستوى الأخير:</span><span class="font-black text-indigo-400">${memoryGameData.level}</span></div>
+                        <div class="flex justify-between"><span>أعلى Combo:</span><span class="font-black text-purple-400">×${memoryGameData.maxCombo}</span></div>
                         <div class="flex justify-between"><span>العملات المكتسبة:</span><span class="font-black text-amber-300">+${earnedCoins} 🪙</span></div>
                     </div>
                     <div class="flex gap-2">
@@ -1108,7 +1199,13 @@
 
         // --- GAME 1: لا تفوّت الهدف (Target Clicker Game) ---
         let targetGameData = {
+            mode: 'classic',
             score: 0,
+            hits: 0,
+            perfects: 0,
+            combo: 0,
+            maxCombo: 0,
+            hearts: 3,
             timer: 30,
             timerInterval: null,
             spawnTimeout: null
@@ -1119,28 +1216,59 @@
             initAudio();
             switchSection('play-arena');
             let arena = document.getElementById('arena-box');
+            arena.innerHTML = `
+                <div class="space-y-6 py-4">
+                    <div class="text-5xl">🎯</div>
+                    <h2 class="text-2xl font-black text-white">لا تفوّت الهدف</h2>
+                    <p class="text-slate-400 text-sm">اختر نمط اللعب المناسب لتحدي سرعتك ودقتك:</p>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <button class="btn justify-center" onclick="launchTargetGame('classic')">🟢 كلاسيكي</button>
+                        <button class="btn justify-center" style="background: #0284c7;" onclick="launchTargetGame('speed')">⚡ سرعة (30ث)</button>
+                        <button class="btn justify-center" style="background: #e11d48;" onclick="launchTargetGame('survival')">💥 بقاء (3 قلوب)</button>
+                    </div>
+                </div>
+            `;
+        }
+
+        function launchTargetGame(mode) {
+            playSound('click');
+            targetGameData.mode = mode;
             targetGameData.score = 0;
+            targetGameData.hits = 0;
+            targetGameData.perfects = 0;
+            targetGameData.combo = 0;
+            targetGameData.maxCombo = 0;
+            targetGameData.hearts = 3;
             targetGameData.timer = 30;
 
+            let arena = document.getElementById('arena-box');
             arena.innerHTML = `
                 <div class="flex justify-between items-center mb-4 bg-slate-950 p-3 rounded-2xl border border-slate-800">
-                    <button class="btn btn-secondary text-xs" onclick="switchSection('games')">❌ خروج</button>
-                    <div class="text-cyan-400 font-bold text-sm">⏱️ <span id="target-timer">30</span>ث</div>
-                    <div class="text-indigo-200 font-bold text-sm">النقاط: <span id="target-score" class="text-amber-400 text-base font-black">0</span></div>
+                    <div class="flex items-center gap-3">
+                        <button class="btn btn-secondary text-xs" onclick="switchSection('games')">❌ خروج</button>
+                        ${mode === 'survival' ? `<div id="target-hearts" class="text-red-500 font-bold">❤️❤️❤️</div>` : ''}
+                        ${mode === 'speed' ? `<div class="text-cyan-400 font-bold text-sm">⏱️ <span id="target-timer">30</span>ث</div>` : ''}
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <div id="target-combo-badge" class="hidden px-2 py-0.5 rounded-lg bg-amber-500/20 border border-amber-500/40 text-amber-400 font-bold text-xs">🔥 ×1</div>
+                        <div class="text-indigo-200 font-bold text-sm">النقاط: <span id="target-score" class="text-amber-400 text-base font-black">0</span></div>
+                    </div>
                 </div>
-                <div id="target-playfield" style="position: relative; width: 100%; height: 350px; background: rgba(0,0,0,0.3); border-radius: 16px; border: 1px dashed rgba(255,255,255,0.1); overflow: hidden;"></div>
+                <div id="target-playfield" style="position: relative; width: 100%; height: 360px; background: rgba(0,0,0,0.3); border-radius: 16px; border: 1px dashed rgba(255,255,255,0.1); overflow: hidden;"></div>
             `;
 
-            if (targetGameData.timerInterval) clearInterval(targetGameData.timerInterval);
-            targetGameData.timerInterval = setInterval(() => {
-                targetGameData.timer--;
-                let timerEl = document.getElementById('target-timer');
-                if (timerEl) timerEl.innerText = targetGameData.timer;
-                if (targetGameData.timer <= 0) {
-                    clearInterval(targetGameData.timerInterval);
-                    endTargetGame();
-                }
-            }, 1000);
+            if (mode === 'speed') {
+                if (targetGameData.timerInterval) clearInterval(targetGameData.timerInterval);
+                targetGameData.timerInterval = setInterval(() => {
+                    targetGameData.timer--;
+                    let timerEl = document.getElementById('target-timer');
+                    if (timerEl) timerEl.innerText = targetGameData.timer;
+                    if (targetGameData.timer <= 0) {
+                        clearInterval(targetGameData.timerInterval);
+                        endTargetGame('نفد الوقت!');
+                    }
+                }, 1000);
+            }
 
             spawnTargetItem();
         }
@@ -1149,8 +1277,12 @@
             let field = document.getElementById('target-playfield');
             if (!field) return;
 
-            let maxX = field.clientWidth - 60;
-            let maxY = field.clientHeight - 60;
+            let icons = ['◉', '🔴', '🔵', '🟣', '⚡', '🔥', '💎', '🌈'];
+            let chosenIcon = icons[Math.floor(Math.random() * icons.length)];
+            let isBomb = targetGameData.mode === 'survival' && Math.random() < 0.25;
+
+            let maxX = field.clientWidth - 70;
+            let maxY = field.clientHeight - 70;
             let posX = Math.max(10, Math.floor(Math.random() * maxX));
             let posY = Math.max(10, Math.floor(Math.random() * maxY));
 
@@ -1158,49 +1290,100 @@
             itemEl.style.position = 'absolute';
             itemEl.style.left = posX + 'px';
             itemEl.style.top = posY + 'px';
-            itemEl.style.width = '50px';
-            itemEl.style.height = '50px';
+            itemEl.style.width = '60px';
+            itemEl.style.height = '60px';
             itemEl.style.display = 'flex';
             itemEl.style.alignItems = 'center';
             itemEl.style.justifyContent = 'center';
-            itemEl.style.fontSize = '1.8rem';
+            itemEl.style.fontSize = '2rem';
             itemEl.style.cursor = 'pointer';
             itemEl.style.borderRadius = '50%';
-            itemEl.style.background = 'rgba(99, 102, 241, 0.3)';
-            itemEl.style.border = '2px solid #6366f1';
+            itemEl.style.background = isBomb ? 'rgba(239, 68, 68, 0.3)' : 'rgba(99, 102, 241, 0.3)';
+            itemEl.style.border = isBomb ? '2px solid #ef4444' : '2px solid #6366f1';
+            itemEl.style.boxShadow = isBomb ? '0 0 15px rgba(239,68,68,0.5)' : '0 0 15px rgba(99,102,241,0.5)';
+            itemEl.style.transition = 'transform 0.15s ease';
             itemEl.className = 'pop';
-            itemEl.innerHTML = '🎯';
+            itemEl.innerHTML = isBomb ? '❌' : chosenIcon;
 
             itemEl.onpointerdown = (e) => {
                 e.stopPropagation();
                 clearTimeout(targetGameData.spawnTimeout);
                 itemEl.remove();
-                playSound('success');
-                targetGameData.score += 10;
-                let scoreEl = document.getElementById('target-score');
-                if (scoreEl) scoreEl.innerText = targetGameData.score;
+
+                if (isBomb) {
+                    playSound('error');
+                    targetGameData.combo = 0;
+                    targetGameData.hearts--;
+                    updateTargetHUD();
+                    if (targetGameData.hearts <= 0) {
+                        endTargetGame('خسرت كل القلوب!');
+                        return;
+                    }
+                } else {
+                    playSound('success');
+                    targetGameData.hits++;
+                    targetGameData.combo++;
+                    if (targetGameData.combo > targetGameData.maxCombo) targetGameData.maxCombo = targetGameData.combo;
+                    
+                    let points = 10 * targetGameData.combo;
+                    targetGameData.score += points;
+                    updateTargetHUD();
+                }
+
                 spawnTargetItem();
             };
 
             field.innerHTML = '';
             field.appendChild(itemEl);
 
+            let lifetime = Math.max(900, 2200 - (targetGameData.hits * 30));
             targetGameData.spawnTimeout = setTimeout(() => {
                 if (itemEl.parentNode) {
                     itemEl.remove();
+                    if (targetGameData.mode === 'survival') {
+                        targetGameData.hearts--;
+                        updateTargetHUD();
+                        if (targetGameData.hearts <= 0) {
+                            endTargetGame('تفويت الهدف!');
+                            return;
+                        }
+                    } else {
+                        targetGameData.combo = 0;
+                        updateTargetHUD();
+                    }
                     spawnTargetItem();
                 }
-            }, 1200);
+            }, lifetime);
         }
 
-        function endTargetGame() {
+        function updateTargetHUD() {
+            let scoreEl = document.getElementById('target-score');
+            if (scoreEl) scoreEl.innerText = targetGameData.score;
+
+            let comboBadge = document.getElementById('target-combo-badge');
+            if (comboBadge) {
+                if (targetGameData.combo > 1) {
+                    comboBadge.classList.remove('hidden');
+                    comboBadge.innerText = `🔥 ×${targetGameData.combo}`;
+                } else {
+                    comboBadge.classList.add('hidden');
+                }
+            }
+
+            let heartsEl = document.getElementById('target-hearts');
+            if (heartsEl) {
+                heartsEl.innerText = '❤️'.repeat(Math.max(0, targetGameData.hearts));
+            }
+        }
+
+        function endTargetGame(reason) {
             if (targetGameData.spawnTimeout) clearTimeout(targetGameData.spawnTimeout);
             if (targetGameData.timerInterval) clearInterval(targetGameData.timerInterval);
 
             playerData.gamesPlayed++;
-            let earnedCoins = Math.floor(targetGameData.score / 2) + 10;
+            let earnedCoins = Math.floor(targetGameData.score / 10) + 5;
             playerData.coins += earnedCoins;
-            addXP(targetGameData.score);
+            addXP(Math.floor(targetGameData.score / 3));
 
             if (targetGameData.score > playerData.bestScores.target) {
                 playerData.bestScores.target = targetGameData.score;
@@ -1209,10 +1392,13 @@
 
             let arena = document.getElementById('arena-box');
             arena.innerHTML = `
-                <div class="space-y-4 py-4">
+                <div class="space-y-4 py-6">
                     <h2 class="text-2xl font-black text-amber-400">🎯 انتهت لعبة الهدف</h2>
+                    <p class="text-slate-400 text-sm">${reason}</p>
                     <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2 text-right">
-                        <div class="flex justify-between"><span>النقاط الكلية:</span><span class="font-black text-amber-400">${targetGameData.score}</span></div>
+                        <div class="flex justify-between"><span>النقاط النهائية:</span><span class="font-black text-amber-400">${targetGameData.score}</span></div>
+                        <div class="flex justify-between"><span>الأهداف المصابة:</span><span class="font-black text-blue-400">${targetGameData.hits}</span></div>
+                        <div class="flex justify-between"><span>أعلى Combo:</span><span class="font-black text-purple-400">×${targetGameData.maxCombo}</span></div>
                         <div class="flex justify-between"><span>العملات المكتسبة:</span><span class="font-black text-amber-300">+${earnedCoins} 🪙</span></div>
                     </div>
                     <div class="flex gap-2">
@@ -1261,7 +1447,7 @@
             sortingGameData.selectedNumbers = [];
             sortingGameData.targetOrder = Math.random() > 0.5 ? 'asc' : 'desc';
             
-            let count = 4;
+            let count = Math.min(4 + Math.floor(sortingGameData.score / 3), 6);
             let nums = [];
             while(nums.length < count) {
                 let n = Math.floor(Math.random() * 99) + 1;
@@ -1291,6 +1477,7 @@
                     <div class="bg-slate-950/60 p-4 rounded-2xl border border-slate-800 min-h-[80px] flex items-center justify-center gap-3" id="sorting-target-box">
                         <span class="text-slate-500 text-sm">اختر الأرقام بالترتيب الصحيح هنا...</span>
                     </div>
+                    <button class="btn btn-secondary w-full justify-center" onclick="resetSortingRound()"><i class="fa-solid fa-rotate-right"></i> إعادة تعيين هذه الجولة</button>
                 </div>
             `;
         }
@@ -1316,7 +1503,7 @@
 
                 if (isCorrect) {
                     playSound('success');
-                    sortingGameData.score += 10;
+                    sortingGameData.score += sortingGameData.selectedNumbers.length;
                     sortingGameData.timer += 3;
                     setTimeout(() => {
                         let arena = document.getElementById('arena-box');
@@ -1324,6 +1511,8 @@
                     }, 400);
                 } else {
                     playSound('error');
+                    document.getElementById('arena-box').classList.add('shake');
+                    setTimeout(() => document.getElementById('arena-box').classList.remove('shake'), 400);
                     setTimeout(() => {
                         let arena = document.getElementById('arena-box');
                         renderSortingRound(arena);
@@ -1332,12 +1521,18 @@
             }
         }
 
+        function resetSortingRound() {
+            playSound('click');
+            let arena = document.getElementById('arena-box');
+            renderSortingRound(arena);
+        }
+
         function endSortingGame() {
             if (sortingGameData.timerInterval) clearInterval(sortingGameData.timerInterval);
             playerData.gamesPlayed++;
-            let earnedCoins = Math.floor(sortingGameData.score / 2) + 10;
+            let earnedCoins = sortingGameData.score * 5 + 15;
             playerData.coins += earnedCoins;
-            addXP(sortingGameData.score);
+            addXP(sortingGameData.score * 3);
 
             if (sortingGameData.score > playerData.bestScores.sorting) {
                 playerData.bestScores.sorting = sortingGameData.score;
@@ -1348,9 +1543,11 @@
             arena.innerHTML = `
                 <div class="space-y-4">
                     <h2 class="text-2xl font-black text-amber-400">🏆 انتهت لعبة الترتيب</h2>
+                    <p class="text-slate-400 text-sm">أداء ممتاز يا قهرمان الترتيب!</p>
                     <div class="bg-slate-950 p-4 rounded-2xl border border-slate-800 space-y-2 text-right">
                         <div class="flex justify-between"><span>النقاط الكلية:</span><span class="font-black text-amber-400">${sortingGameData.score}</span></div>
                         <div class="flex justify-between"><span>العملات المكتسبة:</span><span class="font-black text-amber-300">+${earnedCoins} 🪙</span></div>
+                        <div class="flex justify-between"><span>أفضل نتيجة سابقة:</span><span class="font-black text-blue-400">${playerData.bestScores.sorting}</span></div>
                     </div>
                     <div class="flex gap-2">
                         <button class="btn flex-1 justify-center" onclick="startSortingGame()"><i class="fa-solid fa-rotate-right"></i> العب مجدداً</button>
@@ -1452,7 +1649,7 @@
             { id: 'timing_master', title: 'ملك التوقيت', desc: 'حقق 100 نقطة في لعبة اضغط بالوقت المناسب', reward: 150, check: () => playerData.bestScores.timing >= 100 },
             { id: 'memory_master', title: 'ذاكرة الصقر', desc: 'حقق 100 نقطة في لعبة احفظ المكان', reward: 150, check: () => playerData.bestScores.memory >= 100 },
             { id: 'target_master', title: 'صقر الأهداف', desc: 'حقق 200 نقطة في لعبة لا تفوّت الهدف', reward: 200, check: () => playerData.bestScores.target >= 200 },
-            { id: 'sorting_master', title: 'ملك الترتيب', desc: 'احصل على 50 نقطة في لعبة الترتيب', reward: 150, check: () => playerData.bestScores.sorting >= 50 },
+            { id: 'sorting_master', title: 'ملك الترتيب', desc: 'احصل على 15 نقطة في لعبة الترتيب', reward: 150, check: () => playerData.bestScores.sorting >= 15 },
             { id: 'rich_player', title: 'مليونير PLXPLAY', desc: 'اجمع 1000 عملة', reward: 300, check: () => playerData.coins >= 1000 }
         ];
 
@@ -1532,7 +1729,7 @@
             let container = document.getElementById('inventory-container');
             if(!container) return;
 
-            let allOwned = [...playerData.inventory.pointers, ...playerData.inventory.backgrounds];
+            let allOwned = [...playerData.inventory.pointers, ...playerData.inventory.backgrounds, ...playerData.inventory.targets];
             container.innerHTML = allOwned.map(id => {
                 return `
                     <div class="item-card">
@@ -1571,33 +1768,6 @@
             document.getElementById('daily-modal-overlay').style.display = 'none';
         }
 
-        function openEditNameModal() {
-            playSound('click');
-            let input = document.getElementById('new-name-input');
-            if(input) input.value = playerData.name;
-            document.getElementById('name-modal-overlay').style.display = 'flex';
-        }
-
-        function closeEditNameModal() {
-            playSound('click');
-            document.getElementById('name-modal-overlay').style.display = 'none';
-        }
-
-        function saveNewPlayerName() {
-            let input = document.getElementById('new-name-input');
-            if (!input) return;
-            let val = input.value.trim();
-            if (val.length < 2) {
-                showModal("❌ تنبيه", "الاسم قصير جداً، يرجى إدخال اسم مكون من حرفين على الأقل.");
-                return;
-            }
-            playerData.name = val;
-            saveGame();
-            closeEditNameModal();
-            playSound('success');
-            showModal("✅ تم التحديث", "تم تغيير اسمك بنجاح!");
-        }
-
         function claimDailyReward() {
             let todayStr = new Date().toDateString();
             if (playerData.lastDaily === todayStr) {
@@ -1619,28 +1789,104 @@
             renderAchievements();
             renderShop();
             renderInventory();
-            initBackgroundParticles();
+            initInteractiveParticleCanvas();
         };
 
-        function initBackgroundParticles() {
-            const container = document.getElementById('particles-container');
-            if (!container) return;
-            for (let i = 0; i < 35; i++) {
-                let p = document.createElement('div');
-                p.className = 'particle';
-                let size = Math.random() * 3.5 + 1.5;
-                p.style.width = size + 'px';
-                p.style.height = size + 'px';
-                p.style.left = Math.random() * 100 + 'vw';
-                p.style.animationDuration = (Math.random() * 10 + 6) + 's';
-                p.style.animationDelay = (Math.random() * 6) + 's';
-                if (Math.random() > 0.6) {
-                    p.style.background = 'rgba(147, 51, 234, 0.5)';
-                } else if (Math.random() > 0.85) {
-                    p.style.background = 'rgba(245, 158, 11, 0.5)';
-                }
-                container.appendChild(p);
+        function initInteractiveParticleCanvas() {
+            const canvas = document.getElementById('particles-canvas');
+            if (!canvas) return;
+            const ctx = canvas.getContext('2d');
+            
+            let width = canvas.width = window.innerWidth;
+            let height = canvas.height = window.innerHeight;
+
+            window.addEventListener('resize', () => {
+                width = canvas.width = window.innerWidth;
+                height = canvas.height = window.innerHeight;
+            });
+
+            let particles = [];
+            const particleCount = Math.floor((width * height) / 12000);
+
+            for (let i = 0; i < particleCount; i++) {
+                particles.push({
+                    x: Math.random() * width,
+                    y: Math.random() * height,
+                    vx: (Math.random() - 0.5) * 1.2,
+                    vy: (Math.random() - 0.5) * 1.2,
+                    radius: Math.random() * 2 + 1.5,
+                    color: Math.random() > 0.7 ? '#f59e0b' : (Math.random() > 0.4 ? '#6366f1' : '#3b82f6')
+                });
             }
+
+            let mouse = { x: null, y: null, radius: 150 };
+            window.addEventListener('mousemove', (e) => {
+                mouse.x = e.clientX;
+                mouse.y = e.clientY;
+            });
+
+            window.addEventListener('mouseout', () => {
+                mouse.x = null;
+                mouse.y = null;
+            });
+
+            function animateParticles() {
+                ctx.clearRect(0, 0, width, height);
+
+                // Update & draw particles
+                for (let i = 0; i < particles.length; i++) {
+                    let p = particles[i];
+                    p.x += p.vx;
+                    p.y += p.vy;
+
+                    if (p.x < 0 || p.x > width) p.vx *= -1;
+                    if (p.y < 0 || p.y > height) p.vy *= -1;
+
+                    ctx.beginPath();
+                    ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+                    ctx.fillStyle = p.color;
+                    ctx.shadowBlur = 10;
+                    ctx.shadowColor = p.color;
+                    ctx.fill();
+                    ctx.shadowBlur = 0;
+
+                    // Connect lines between nearby particles
+                    for (let j = i + 1; j < particles.length; j++) {
+                        let p2 = particles[j];
+                        let dx = p.x - p2.x;
+                        let dy = p.y - p2.y;
+                        let dist = Math.sqrt(dx * dx + dy * dy);
+
+                        if (dist < 110) {
+                            ctx.beginPath();
+                            ctx.moveTo(p.x, p.y);
+                            ctx.lineTo(p2.x, p2.y);
+                            ctx.strokeStyle = p.color === '#f59e0b' ? `rgba(245, 158, 11, ${1 - dist / 110})` : `rgba(99, 102, 241, ${0.4 * (1 - dist / 110)})`;
+                            ctx.lineWidth = 0.8;
+                            ctx.stroke();
+                        }
+                    }
+
+                    // Connect to mouse if nearby
+                    if (mouse.x !== null && mouse.y !== null) {
+                        let mdx = p.x - mouse.x;
+                        let mdy = p.y - mouse.y;
+                        let mdist = Math.sqrt(mdx * mdx + mdy * mdy);
+                        if (mdist < mouse.radius) {
+                            ctx.beginPath();
+                            ctx.moveTo(p.x, p.y);
+                            ctx.lineTo(mouse.x, mouse.y);
+                            ctx.strokeStyle = `rgba(99, 102, 241, ${0.6 * (1 - mdist / mouse.radius)})`;
+                            ctx.lineWidth = 1;
+                            ctx.stroke();
+                        }
+                    }
+                }
+
+                requestAnimationFrame(animateParticles);
+            }
+
+            animateParticles();
         }
     </script>
 </body>
